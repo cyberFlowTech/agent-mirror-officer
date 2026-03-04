@@ -20,20 +20,29 @@ func MirrorCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		safeSend(bot, u.Message.Chat.ID, "请给我一个当前决策议题。\n\n示例：/mirror 我们要不要在 6 个月内从工具产品转平台？团队 8 人，现金流紧张。")
 		return
 	}
-	log.Printf("[Query] chat=%s user=%s command=/mirror query=%s", getChatID(u), getUserID(u), truncateText(prompt, 120))
+	mode := "advisor"
+	topic := prompt
+	lower := strings.ToLower(prompt)
+	if strings.HasPrefix(lower, "duel ") {
+		mode = "duel"
+		topic = strings.TrimSpace(prompt[len("duel "):])
+	} else if strings.HasPrefix(lower, "roast ") {
+		mode = "auditor"
+		topic = strings.TrimSpace(prompt[len("roast "):])
+	}
 
-	instruction := "请按历史镜像官的四段式格式给出简洁决策建议：\n" +
-		"1) 历史案例摘要\n2) 成败关键因素\n3) 可迁移原则\n4) 风险预警\n" +
-		"最后补充：建议下一步（MVA）与类比置信度。\n\n" +
-		"当前议题：" + prompt
-	handleChat(bot, u, instruction)
+	if topic == "" {
+		safeSend(bot, u.Message.Chat.ID, "请在模式后面补充议题，例如：/mirror duel 我们先做增长还是先补稳定性？")
+		return
+	}
+	log.Printf("[Query] chat=%s user=%s command=/mirror mode=%s query=%s", getChatID(u), getUserID(u), mode, truncateText(topic, 120))
+	handleMirrorAnalysis(bot, u, topic, mode)
 }
 
 func drawFromPrompt(bot *agentsdk.AgentAPI, u agentsdk.Update, prompt string) bool {
 	// 旧入口在历史镜像官中已废弃，统一转为镜像分析。
 	if u.Message != nil && u.Message.Chat != nil {
-		instruction := "请按历史镜像官四段式分析以下议题：" + strings.TrimSpace(prompt)
-		handleChat(bot, u, instruction)
+		handleMirrorAnalysis(bot, u, strings.TrimSpace(prompt), "advisor")
 		return true
 	}
 	return false

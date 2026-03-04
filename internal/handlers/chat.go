@@ -5,9 +5,11 @@ import (
 	"log"
 	"regexp"
 	"strings"
+	"time"
 
 	agentsdk "github.com/cyberFlowTech/zapry-agents-sdk-go"
 
+	"history-mirror-officer-go/internal/repository/sqlite"
 	"history-mirror-officer-go/internal/services/chat"
 )
 
@@ -106,13 +108,90 @@ func handleImageIntent(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 	case "intro":
 		IntroCommand(bot, u)
 	case "mirror":
-		instruction := "请按历史镜像官四段式分析以下议题：" + strings.TrimSpace(query)
-		handleChat(bot, u, instruction)
+		handleMirrorAnalysis(bot, u, strings.TrimSpace(query), "advisor")
 	case "chat":
 		handleChat(bot, u, query)
 	default:
 		handleChat(bot, u, query)
 	}
+}
+
+func handleMirrorAnalysis(bot *agentsdk.AgentAPI, u agentsdk.Update, topic string, mode string) {
+	if u.Message == nil || u.Message.Chat == nil {
+		return
+	}
+	chatID := u.Message.Chat.ID
+	userID := getUserID(u)
+	userName := getDisplayName(u)
+	topic = strings.TrimSpace(topic)
+	if topic == "" {
+		safeSend(bot, chatID, "请先给我一个具体议题，我再给你镜像分析。")
+		return
+	}
+	if mode == "" {
+		mode = "advisor"
+	}
+
+	instruction := "请按历史镜像官 V2 格式分析以下议题，并包含反例提醒、成功概率区间、可验证假设卡（7天）与建议下一步（MVA）：\n" + topic
+
+	if RT == nil {
+		safeSend(bot, chatID, MsgChatUnavailable)
+		return
+	}
+
+	histMgr := chat.NewHistoryManager()
+	history, _ := histMgr.GetHistory(userID, 20)
+	reply, err := RT.RunChat(instruction, userID, userName, history)
+	if err != nil {
+		log.Printf("[Mirror] RunChat 失败 user=%s: %v", userID, err)
+		safeSend(bot, chatID, MsgChatUnavailable)
+		return
+	}
+
+	safeSend(bot, chatID, reply)
+	log.Printf("[Result] chat=%s user=%s intent=mirror mode=%s reply=%s", chatID, userID, mode, truncateText(reply, 120))
+
+	_ = histMgr.AddMessage(userID, "user", instruction)
+	_ = histMgr.AddMessage(userID, "assistant", reply)
+
+	entry := sqlite.DecisionJournalEntry{
+		GroupID:        chatID,
+		Topic:          topic,
+		Mode:           mode,
+		Recommendation: reply,
+		MVA:            extractMirrorField(reply, "建议下一步（MVA）", "建议下一步(MVA)", "建议下一步", "MVA"),
+		CounterExample: extractMirrorField(reply, "反例提醒", "反例"),
+		SuccessRange:   extractMirrorField(reply, "成功概率区间", "概率区间"),
+		Confidence:     extractMirrorField(reply, "类比置信度", "置信度"),
+		Owner:          userName,
+		DueAt:          time.Now().Add(7 * 24 * time.Hour).Format("2006-01-02 15:04:05"),
+		Status:         "pending",
+	}
+	if entry.MVA == "" {
+		entry.MVA = "待补充"
+	}
+	if err := sqlite.NewDecisionJournalRepo(nil).Create(entry); err != nil {
+		log.Printf("[Mirror] 写入 decision_journal 失败 chat=%s user=%s: %v", chatID, userID, err)
+	}
+}
+
+func extractMirrorField(text string, labels ...string) string {
+	lines := strings.Split(text, "\n")
+	for _, line := range lines {
+		raw := strings.TrimSpace(line)
+		if raw == "" {
+			continue
+		}
+		for _, label := range labels {
+			if !strings.Contains(raw, label) {
+				continue
+			}
+			v := strings.TrimSpace(strings.Replace(raw, label, "", 1))
+			v = strings.TrimLeft(v, "：: -")
+			return strings.TrimSpace(v)
+		}
+	}
+	return ""
 }
 
 // handleChat 聊天分支：SDK AgentLoop + HistoryManager 写回历史。
