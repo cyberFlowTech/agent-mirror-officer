@@ -1,7 +1,7 @@
 // Package sqlite 提供与旧 Python 项目强兼容的 SQLite 建表与 DAO。
 package sqlite
 
-// CreateTablesSQL 与 db/database.py + services/chat_history.py 表结构完全一致（14 表）。
+// CreateTablesSQL 与 db/database.py + services/chat_history.py 表结构强兼容（含 15 表）。
 const CreateTablesSQL = `
 -- user_memories
 CREATE TABLE IF NOT EXISTS user_memories (
@@ -156,4 +156,29 @@ CREATE TABLE IF NOT EXISTS proactive_schedule (
     enabled         INTEGER DEFAULT 1,
     PRIMARY KEY (user_id, trigger_type)
 );
+
+-- decision_journal
+CREATE TABLE IF NOT EXISTS decision_journal (
+    id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+    group_id            TEXT NOT NULL,
+    topic               TEXT NOT NULL,
+    mode                TEXT NOT NULL DEFAULT 'advisor',
+    recommendation      TEXT NOT NULL,
+    mva                 TEXT NOT NULL,
+    counter_example     TEXT,
+    success_range       TEXT,
+    confidence          TEXT,
+    owner               TEXT,
+    due_at              TEXT,
+    status              TEXT NOT NULL DEFAULT 'pending',
+    outcome             TEXT,
+    created_at          TEXT DEFAULT (datetime('now', 'localtime')),
+    updated_at          TEXT DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS idx_decision_journal_group_created
+ON decision_journal(group_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_decision_journal_status_due
+ON decision_journal(status, due_at);
+CREATE INDEX IF NOT EXISTS idx_decision_journal_owner_status
+ON decision_journal(owner, status);
 `
