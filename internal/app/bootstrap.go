@@ -12,6 +12,7 @@ import (
 	"history-mirror-officer-go/internal/services"
 	"history-mirror-officer-go/internal/services/chat"
 	"history-mirror-officer-go/internal/services/memory"
+	"history-mirror-officer-go/internal/services/review"
 
 	agentsdk "github.com/cyberFlowTech/zapry-agents-sdk-go"
 )
@@ -80,7 +81,7 @@ func Bootstrap() {
 	}
 
 	registerAllHandlers(agent)
-	registerLifecycle(agent)
+	registerLifecycle(agent, review.NewScheduler())
 	registerErrorHandler(agent)
 
 	log.Println("[Bootstrap] 启动完成，开始监听...")
@@ -93,18 +94,24 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 	agent.AddCommand("intro", handlers.IntroCommand)
 	agent.AddCommand("about", handlers.IntroCommand)
 	agent.AddCommand("mirror", handlers.MirrorCommand)
+	agent.AddCommand("review", handlers.ReviewCommand)
 	agent.AddCommand("play", handlers.PlayCommand)
 
 	agent.AddMessage("private", handlers.HandlePrivateMessage)
 	agent.AddMessage("group", handlers.HandleGroupMention)
 }
 
-func registerLifecycle(agent *agentsdk.ZapryAgent) {
+func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Scheduler) {
 	agent.OnPostInit(func(zb *agentsdk.ZapryAgent) {
 		registerBotCommands(zb)
+		reviewScheduler.SetBot(&zb.Bot)
+		if err := reviewScheduler.Start(); err != nil {
+			log.Printf("[Bootstrap] 启动复盘调度失败: %v", err)
+		}
 	})
 
 	agent.OnPostShutdown(func(zb *agentsdk.ZapryAgent) {
+		_ = reviewScheduler.Stop()
 		db := sqlite.GetDB()
 		_ = db.Close()
 
@@ -116,6 +123,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	setCmd := agentsdk.NewSetMyCommands(
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像四段式分析"},
+		agentsdk.BotCommand{Command: "review", Description: "提交决策复盘结果"},
 		agentsdk.BotCommand{Command: "play", Description: "互动模式：快照/反方/A-B/止损"},
 		agentsdk.BotCommand{Command: "intro", Description: "查看历史镜像官介绍"},
 		agentsdk.BotCommand{Command: "help", Description: "查看历史镜像分析帮助"},

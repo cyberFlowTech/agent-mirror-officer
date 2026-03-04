@@ -65,6 +65,8 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"   「我们该先做增长还是先补产品稳定性？窗口期 4 个月，团队 7 人」\n" +
 		"2) 或者命令方式：\n" +
 		"   /mirror 我们是否应从单点工具升级为平台？\n\n" +
+		"复盘命令：\n" +
+		"   /review <记录ID> 达标|未达标|止损 [备注]\n\n" +
 		"我会返回四段式建议：历史案例摘要、成败关键因素、可迁移原则、风险预警。\n\n" +
 		"互动模式（好玩但有用）：\n" +
 		"  /play snapshot  10 秒快照\n" +
