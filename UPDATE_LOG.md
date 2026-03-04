@@ -12,6 +12,8 @@
 
 ## 技能与提示词更新
 
+- 2026-03-04 | `uncommitted` | 重构 SOUL 人设：能力边界、命令契约、互动玩法与 V2 输出模板统一 | `SOUL.md`
+- 2026-03-04 | `uncommitted` | 扩展 `/play` 新模式：`radar/tempo/wager/easter`，并支持节奏建议与赔率声明快速输出 | `internal/handlers/fun.go`, `internal/handlers/command.go`
 - 2026-03-04 | `uncommitted` | 增加镜像 V2 契约守卫：缺失反例/概率区间/假设卡/MVA 时自动补全重写一次 | `internal/handlers/mirror_contract.go`, `internal/handlers/chat.go`
 - 2026-03-04 | `uncommitted` | 新增 `/review` 复盘结果回写命令，支持 达标/未达标/止损 | `internal/handlers/review.go`, `internal/handlers/command.go`, `internal/app/bootstrap.go`
 - 2026-03-04 | `uncommitted` | `/mirror` 链路升级为 V2 执行入口，支持 `duel/roast` 模式解析，并在回复后自动写入决策日志 | `internal/handlers/tarot.go`, `internal/handlers/chat.go`

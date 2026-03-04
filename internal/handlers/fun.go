@@ -32,6 +32,13 @@ var challengeCards = []string{
 	"用户增长停滞，但系统稳定性也在下滑。你会先修稳定性还是先推增长活动？",
 }
 
+var historyEasterEggs = []string{
+	"历史彩蛋：多数团队不是输在方向，而是输在“正确方向上的错误节奏”。",
+	"历史彩蛋：组织在转型期最常见误判，是把局部效率当成整体战略胜利。",
+	"历史彩蛋：窗口期策略里，先定义止损线的团队，长期存活率明显更高。",
+	"历史彩蛋：看似激进的胜利，背后通常有一套极其保守的风险对冲。",
+}
+
 type playPendingState struct {
 	Mode      string
 	UpdatedAt time.Time
@@ -129,7 +136,7 @@ func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	}
 	logClientRequest(u, "command:/play")
 
-	mode := parsePlayMode(u.Message.Text)
+	mode, payload := parsePlayMode(u.Message.Text)
 	chatID := u.Message.Chat.ID
 
 	switch mode {
@@ -139,6 +146,10 @@ func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 			"/play devil    反方视角（专找盲点）\n"+
 			"/play crossroad A/B 路线代价对比\n"+
 			"/play failsafe 止损动作优先\n"+
+			"/play radar    决策盲点雷达\n"+
+			"/play tempo    决策节奏器（快/慢/停）\n"+
+			"/play wager    赔率声明（下注视角）\n"+
+			"/play easter   历史彩蛋一句话\n"+
 			"/play event    抽历史事件卡\n"+
 			"/play challenge 抽决策挑战题\n\n"+
 			"轻娱乐：/play dice 或 /play coin")
@@ -150,6 +161,23 @@ func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		safeSend(bot, chatID, "岔路口模式已开启。请给我 A/B 两条路线，我会按时间、资源、可逆性做对比。")
 	case "failsafe":
 		safeSend(bot, chatID, "止损模式已开启。描述你最担心的失败场景，我先给最小止损动作（24 小时内可执行）。")
+	case "radar":
+		playState.set(getChatID(u), getUserID(u), "radar")
+		safeSend(bot, chatID, "盲点雷达已开启。请用一句话回复你的当前方案，我会给你 3 个最可能忽略的变量。")
+	case "tempo":
+		if strings.TrimSpace(payload) == "" {
+			safeSend(bot, chatID, "决策节奏器：请发一句当前局势（例如“现金流只够3个月，竞争在加速”），我给你“该快/该慢/先停24h”的建议。")
+		} else {
+			safeSend(bot, chatID, buildTempoSuggestion(payload))
+		}
+	case "wager":
+		if strings.TrimSpace(payload) == "" {
+			safeSend(bot, chatID, "赔率声明模式：把你要下注的决策发我，我会给“胜率区间 + 最大回撤 + 最小试错注码”。")
+		} else {
+			safeSend(bot, chatID, buildWagerStatement(payload))
+		}
+	case "easter":
+		safeSend(bot, chatID, pickOne(historyEasterEggs))
 	case "event":
 		card := pickOne(eventCards)
 		safeSend(bot, chatID, "历史事件卡：\n"+card+"\n\n你可以回复“继续镜像”，我会基于这张卡给四段式建议。")
@@ -167,7 +195,7 @@ func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 			safeSend(bot, chatID, "🪙 反面：先观测。先做一轮低成本验证，再决定是否加注。")
 		}
 	default:
-		safeSend(bot, chatID, "没识别这个模式。可用：`/play snapshot|devil|crossroad|failsafe|event|challenge|dice|coin`")
+		safeSend(bot, chatID, "没识别这个模式。可用：`/play snapshot|devil|crossroad|failsafe|radar|tempo|wager|easter|event|challenge|dice|coin`")
 	}
 }
 
@@ -190,6 +218,19 @@ func handleFunShortcut(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 		return true
 	case "镜官来个快照", "来个快照", "快照模式":
 		safeSend(bot, u.Message.Chat.ID, "快照模式：把议题发来，我用一句结论 + 一条风险回复你。")
+		return true
+	case "盲点雷达", "雷达模式":
+		playState.set(getChatID(u), getUserID(u), "radar")
+		safeSend(bot, u.Message.Chat.ID, "盲点雷达：回一句你的方案，我会给 3 个高概率盲点。")
+		return true
+	case "节奏器", "决策节奏", "该快还是该慢":
+		safeSend(bot, u.Message.Chat.ID, "决策节奏器：把当前局势发我，我给你“快/慢/停24h”建议。")
+		return true
+	case "赔率声明", "下注视角", "这题怎么下注":
+		safeSend(bot, u.Message.Chat.ID, "赔率声明：发你的决策，我给胜率区间、最大回撤和试错注码。")
+		return true
+	case "历史彩蛋", "来个彩蛋":
+		safeSend(bot, u.Message.Chat.ID, pickOne(historyEasterEggs))
 		return true
 	case "反方视角", "挑战者模式", "唱反调":
 		safeSend(bot, u.Message.Chat.ID, "反方视角：把方案发来，我专门找最容易忽略的盲点。")
@@ -228,9 +269,38 @@ func consumePlayPendingIfAny(bot *agentsdk.AgentAPI, u agentsdk.Update, input st
 		playState.clear(chatID, userID)
 		safeSend(bot, chatID, buildChallengeReview(answer))
 		return true
+	case "radar":
+		playState.clear(chatID, userID)
+		safeSend(bot, chatID, buildBlindspotRadar(answer))
+		return true
 	default:
 		return false
 	}
+}
+
+func buildBlindspotRadar(answer string) string {
+	text := strings.TrimSpace(answer)
+	lower := strings.ToLower(text)
+
+	blind1 := "时间窗口：你是否明确了“最晚决策点”和错过成本？"
+	blind2 := "组织负载：关键执行人是否过载，是否存在单点依赖？"
+	blind3 := "验证闭环：有没有 7 天内可证伪的指标与止损线？"
+
+	if strings.Contains(lower, "增长") || strings.Contains(lower, "拉新") || strings.Contains(lower, "投放") {
+		blind1 = "渠道质量：增长数字上去后，留存和付费是否同步？"
+	}
+	if strings.Contains(lower, "平台") || strings.Contains(lower, "重构") || strings.Contains(lower, "迁移") {
+		blind2 = "迁移债务：过渡期的兼容成本和回滚路径是否清晰？"
+	}
+	if strings.Contains(lower, "现金流") || strings.Contains(lower, "预算") || strings.Contains(lower, "成本") {
+		blind3 = "资金止损：现金流下降到什么阈值时必须切换策略？"
+	}
+
+	return "【决策盲点雷达】\n" +
+		"- 盲点1：" + blind1 + "\n" +
+		"- 盲点2：" + blind2 + "\n" +
+		"- 盲点3：" + blind3 + "\n\n" +
+		"建议：先选 1 个盲点，写成 7 天可验证假设，我再帮你做四段式镜像。"
 }
 
 func buildChallengeReview(answer string) string {
@@ -272,19 +342,23 @@ func isPlayCancelPhrase(text string) bool {
 	}
 }
 
-func parsePlayMode(raw string) string {
+func parsePlayMode(raw string) (string, string) {
 	text := strings.TrimSpace(raw)
 	if text == "" {
-		return ""
+		return "", ""
 	}
 
 	fields := strings.Fields(text)
 	if len(fields) < 2 {
-		return ""
+		return "", ""
 	}
 	mode := strings.ToLower(strings.TrimSpace(fields[1]))
 	mode = strings.TrimPrefix(mode, "@")
-	return mode
+	payload := ""
+	if len(fields) > 2 {
+		payload = strings.TrimSpace(strings.Join(fields[2:], " "))
+	}
+	return mode, payload
 }
 
 func normalizePlayInput(s string) string {
@@ -297,6 +371,56 @@ func pickOne(items []string) string {
 		return ""
 	}
 	return items[playRandInt(len(items))]
+}
+
+func buildTempoSuggestion(input string) string {
+	text := strings.TrimSpace(input)
+	lower := strings.ToLower(text)
+
+	tempo := "先慢后快"
+	why := "信息还不够对称，先做一次小范围验证，再决定是否加速。"
+	action := "24 小时内定义一个可量化验证指标，并设置止损线。"
+
+	if strings.Contains(lower, "现金流") || strings.Contains(lower, "只够") || strings.Contains(lower, "窗口期") {
+		tempo = "该快"
+		why = "你面临明显时间/资金窗口约束，拖延的机会成本更高。"
+		action = "先推进最小可行动作（MVA），把验证周期压到 7 天内。"
+	} else if strings.Contains(lower, "故障") || strings.Contains(lower, "崩") || strings.Contains(lower, "稳定性") || strings.Contains(lower, "事故") {
+		tempo = "先停24h"
+		why = "当前风险偏不可逆，继续推进可能放大损失。"
+		action = "先把高风险点封顶，再恢复推进节奏。"
+	}
+
+	return "【决策节奏器】\n" +
+		"- 节奏建议：" + tempo + "\n" +
+		"- 判断依据：" + why + "\n" +
+		"- 下一步：" + action
+}
+
+func buildWagerStatement(input string) string {
+	text := strings.TrimSpace(input)
+	lower := strings.ToLower(text)
+
+	winRange := "45%-60%"
+	maxDrawdown := "最大回撤：中（资源消耗约 1 个冲刺周期）"
+	betSize := "试错注码：总资源的 10%-20%，先小注验证。"
+
+	if strings.Contains(lower, "全量") || strings.Contains(lower, "重构") || strings.Contains(lower, "平台") {
+		winRange = "35%-50%"
+		maxDrawdown = "最大回撤：高（可能出现连续返工与节奏失控）"
+		betSize = "试错注码：先做 5%-10% 范围灰度，不建议一次性重注。"
+	} else if strings.Contains(lower, "优化") || strings.Contains(lower, "局部") || strings.Contains(lower, "迭代") {
+		winRange = "55%-70%"
+		maxDrawdown = "最大回撤：低到中（可回滚）"
+		betSize = "试错注码：15%-25%，以可回滚为前提。"
+	}
+
+	return "【赔率声明】\n" +
+		"- 议题：" + text + "\n" +
+		"- 胜率区间：" + winRange + "\n" +
+		"- " + maxDrawdown + "\n" +
+		"- " + betSize + "\n" +
+		"- 提醒：这不是判断题，是赔率题；先算输得起的代价。"
 }
 
 func playRandInt(max int) int {

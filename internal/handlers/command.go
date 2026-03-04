@@ -73,6 +73,10 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"  /play devil     反方视角\n" +
 		"  /play crossroad A/B 对比\n" +
 		"  /play failsafe  止损优先\n" +
+		"  /play radar     决策盲点雷达\n" +
+		"  /play tempo     决策节奏器\n" +
+		"  /play wager     赔率声明\n" +
+		"  /play easter    历史彩蛋\n" +
 		"  /play event     历史事件卡\n" +
 		"  /play challenge 决策挑战题\n\n" +
 		fmt.Sprintf("每日免费分析额度：%d 次；超额后单次约 %s USDT。\n", freeDaily, price)
