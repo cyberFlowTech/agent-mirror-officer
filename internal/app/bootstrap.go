@@ -104,7 +104,7 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Scheduler) {
 	agent.OnPostInit(func(zb *agentsdk.ZapryAgent) {
 		registerBotCommands(zb)
-		reviewScheduler.SetBot(&zb.Bot)
+		reviewScheduler.SetBot(zb.Bot)
 		if err := reviewScheduler.Start(); err != nil {
 			log.Printf("[Bootstrap] 启动复盘调度失败: %v", err)
 		}

@@ -213,7 +213,7 @@ func handleFunShortcut(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 	case "来点好玩的", "玩点什么", "无聊", "小游戏", "来个小游戏":
 		safeSend(bot, u.Message.Chat.ID, "给你三个“好玩但有用”的选项：\n1) /play snapshot\n2) /play devil\n3) /play crossroad")
 		return true
-	case "抽张卡", "抽一张卡", "来张事件卡", "历史彩蛋":
+	case "抽张卡", "抽一张卡", "来张事件卡":
 		safeSend(bot, u.Message.Chat.ID, "历史事件卡：\n"+pickOne(eventCards))
 		return true
 	case "镜官来个快照", "来个快照", "快照模式":
