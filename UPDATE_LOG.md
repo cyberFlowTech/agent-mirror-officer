@@ -1,0 +1,33 @@
+# 更新记录（Update Log）
+
+用于记录本项目的持续更新。每次改动请写入对应栏目，避免信息散落。
+
+## 记录规则
+- 每次提交后追加一条记录（按日期倒序）。
+- 记录格式：`日期 | Commit | 变更摘要 | 影响文件`
+- 技能、提示词相关改动优先写到“技能与提示词更新”栏目。
+- 数据库结构变更必须写到“数据与存储更新”栏目。
+
+---
+
+## 技能与提示词更新
+
+- 2026-03-04 | `8a5b3f4` | 升级历史镜像技能到 V2（新增反例、概率、可验证假设、duel/roast 模式）并新增 V2 提示词模板 | `skills/history-mirror/SKILL.md`, `prompts/history_mirror_v2_template.md`
+
+## 数据与存储更新
+
+- 2026-03-04 | `8a5b3f4` | 新增 `decision_journal` 决策日志表，并接入 SQLite 建表脚本 | `internal/repository/sqlite/decision_journal.sql`, `internal/repository/sqlite/schema.go`
+
+## 工程化与发布更新
+
+- 2026-03-04 | `ef6b1a8` | 新增 `.gitignore`、`Makefile`、GitHub Actions CI，并补充 README 开发命令 | `.gitignore`, `Makefile`, `.github/workflows/ci.yml`, `README.md`
+- 2026-03-04 | `94fd329` | 忽略测试密钥文件，防止误提交 | `.gitignore`
+
+---
+
+## 条目模板（复制使用）
+
+```text
+- YYYY-MM-DD | `commit_hash` | 变更摘要 | `file1`, `file2`
+```
+
