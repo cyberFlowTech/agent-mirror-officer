@@ -25,3 +25,6 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
+# Local test keys
+zapry-agents-sdk-go/tests/cert.pem
+zapry-agents-sdk-go/tests/key.pem
