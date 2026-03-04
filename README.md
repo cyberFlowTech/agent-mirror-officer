@@ -16,6 +16,13 @@ cd /Users/leon/Documents/Project/GO/history-mirror-officer-agent
 go run ./cmd/history-mirror-officer
 ```
 
+或使用 Makefile：
+
+```bash
+make setup
+make run
+```
+
 ## 目录结构
 
 - `SOUL.md`：Agent 人设与行为边界
@@ -23,6 +30,14 @@ go run ./cmd/history-mirror-officer
 - `.env.test.example`：测试环境模板（polling）
 - `.env.formal.example`：正式环境模板（webhook）
 - `.env.example`：完整变量参考
+
+## 开发命令
+
+```bash
+make test   # 运行单元测试
+make vet    # 运行 go vet
+make check  # test + vet
+```
 
 ## 核心能力
 
