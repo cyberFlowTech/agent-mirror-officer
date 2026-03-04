@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-04 | `uncommitted` | 统一润色 SOUL 与提示词文案：对齐命令契约、V2 必填项和风格约束 | `SOUL.md`, `prompts/elena_character.txt`, `prompts/history_mirror_v2_template.md`
 - 2026-03-04 | `uncommitted` | 重构 SOUL 人设：能力边界、命令契约、互动玩法与 V2 输出模板统一 | `SOUL.md`
 - 2026-03-04 | `uncommitted` | 扩展 `/play` 新模式：`radar/tempo/wager/easter`，并支持节奏建议与赔率声明快速输出 | `internal/handlers/fun.go`, `internal/handlers/command.go`
 - 2026-03-04 | `uncommitted` | 增加镜像 V2 契约守卫：缺失反例/概率区间/假设卡/MVA 时自动补全重写一次 | `internal/handlers/mirror_contract.go`, `internal/handlers/chat.go`
