@@ -147,6 +147,16 @@ func handleMirrorAnalysis(bot *agentsdk.AgentAPI, u agentsdk.Update, topic strin
 		safeSend(bot, chatID, MsgChatUnavailable)
 		return
 	}
+	if missing := ValidateMirrorV2Output(reply); len(missing) > 0 {
+		log.Printf("[Mirror] 命中 V2 契约缺失，尝试补全 chat=%s user=%s missing=%v", chatID, userID, missing)
+		repairInstruction := buildMirrorRepairInstruction(topic, reply, missing)
+		repaired, repairErr := RT.RunChat(repairInstruction, userID, userName, history)
+		if repairErr != nil {
+			log.Printf("[Mirror] 契约补全失败，使用原始回复 chat=%s user=%s: %v", chatID, userID, repairErr)
+		} else if strings.TrimSpace(repaired) != "" {
+			reply = repaired
+		}
+	}
 
 	safeSend(bot, chatID, reply)
 	log.Printf("[Result] chat=%s user=%s intent=mirror mode=%s reply=%s", chatID, userID, mode, truncateText(reply, 120))

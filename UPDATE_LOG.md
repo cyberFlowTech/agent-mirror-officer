@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-04 | `uncommitted` | 增加镜像 V2 契约守卫：缺失反例/概率区间/假设卡/MVA 时自动补全重写一次 | `internal/handlers/mirror_contract.go`, `internal/handlers/chat.go`
 - 2026-03-04 | `uncommitted` | 新增 `/review` 复盘结果回写命令，支持 达标/未达标/止损 | `internal/handlers/review.go`, `internal/handlers/command.go`, `internal/app/bootstrap.go`
 - 2026-03-04 | `uncommitted` | `/mirror` 链路升级为 V2 执行入口，支持 `duel/roast` 模式解析，并在回复后自动写入决策日志 | `internal/handlers/tarot.go`, `internal/handlers/chat.go`
 - 2026-03-04 | `8a5b3f4` | 升级历史镜像技能到 V2（新增反例、概率、可验证假设、duel/roast 模式）并新增 V2 提示词模板 | `skills/history-mirror/SKILL.md`, `prompts/history_mirror_v2_template.md`
@@ -21,6 +22,10 @@
 - 2026-03-04 | `uncommitted` | 新增复盘调度器，按到期记录自动发起复盘提醒并转为 `review_requested` 状态 | `internal/services/review/scheduler.go`, `internal/repository/sqlite/decision_journal_repo.go`, `internal/app/bootstrap.go`
 - 2026-03-04 | `uncommitted` | 新增 `decision_journal` Repository 并将 `decision_journal` 接入运行时建表 SQL（database.go） | `internal/repository/sqlite/decision_journal_repo.go`, `internal/repository/sqlite/database.go`
 - 2026-03-04 | `8a5b3f4` | 新增 `decision_journal` 决策日志表，并接入 SQLite 建表脚本 | `internal/repository/sqlite/decision_journal.sql`, `internal/repository/sqlite/schema.go`
+
+## 测试与质量更新
+
+- 2026-03-04 | `uncommitted` | 新增镜像 V2 契约测试，覆盖必填项校验与补全指令构建 | `internal/handlers/mirror_contract_test.go`
 
 ## 工程化与发布更新
 
