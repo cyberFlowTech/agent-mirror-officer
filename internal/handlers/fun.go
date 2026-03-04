@@ -1,0 +1,311 @@
+package handlers
+
+import (
+	"fmt"
+	"log"
+	"math/rand"
+	"strings"
+	"sync"
+	"time"
+
+	agentsdk "github.com/cyberFlowTech/zapry-agents-sdk-go"
+)
+
+var (
+	playRandMu sync.Mutex
+	playRand   = rand.New(rand.NewSource(time.Now().UnixNano()))
+	playState  = newPlayPendingStore(10 * time.Minute)
+)
+
+var eventCards = []string{
+	"窗口突开：外部机会只持续 90 天，必须在速度和完备度之间二选一。",
+	"关键人波动：核心成员可能离开，当前方案对单点依赖过高。",
+	"资源错配：预算没变，但用户需求方向已转向，继续旧路线会加速消耗。",
+	"竞争升级：对手开始打价格战，你需要决定跟进、绕开还是差异化。",
+	"舆情放大：一次小失误会被放大，必须先补安全边界再冲增长。",
+}
+
+var challengeCards = []string{
+	"你要在 6 周内交付一个新能力，只能保留两项：速度、质量、范围。你舍弃哪一项？",
+	"团队只有一次试错预算：你会先验证需求、技术可行性，还是商业模式？",
+	"短期收入和长期护城河冲突时，你会怎么设置 30 天内的优先级？",
+	"用户增长停滞，但系统稳定性也在下滑。你会先修稳定性还是先推增长活动？",
+}
+
+type playPendingState struct {
+	Mode      string
+	UpdatedAt time.Time
+}
+
+type playPendingStore struct {
+	mu      sync.Mutex
+	ttl     time.Duration
+	pending map[string]playPendingState
+}
+
+func newPlayPendingStore(ttl time.Duration) *playPendingStore {
+	return &playPendingStore{
+		ttl:     ttl,
+		pending: make(map[string]playPendingState),
+	}
+}
+
+func (s *playPendingStore) set(chatID, userID, mode string) {
+	key := playPendingKey(chatID, userID)
+	if key == "" || strings.TrimSpace(mode) == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pruneLocked(time.Now())
+	s.pending[key] = playPendingState{
+		Mode:      strings.TrimSpace(mode),
+		UpdatedAt: time.Now(),
+	}
+}
+
+func (s *playPendingStore) pop(chatID, userID string) (playPendingState, bool) {
+	key := playPendingKey(chatID, userID)
+	if key == "" {
+		return playPendingState{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pruneLocked(time.Now())
+	state, ok := s.pending[key]
+	if !ok {
+		return playPendingState{}, false
+	}
+	delete(s.pending, key)
+	return state, true
+}
+
+func (s *playPendingStore) get(chatID, userID string) (playPendingState, bool) {
+	key := playPendingKey(chatID, userID)
+	if key == "" {
+		return playPendingState{}, false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.pruneLocked(time.Now())
+	state, ok := s.pending[key]
+	return state, ok
+}
+
+func (s *playPendingStore) clear(chatID, userID string) {
+	key := playPendingKey(chatID, userID)
+	if key == "" {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.pending, key)
+}
+
+func (s *playPendingStore) pruneLocked(now time.Time) {
+	for key, state := range s.pending {
+		if now.Sub(state.UpdatedAt) > s.ttl {
+			delete(s.pending, key)
+		}
+	}
+}
+
+func playPendingKey(chatID, userID string) string {
+	chatID = strings.TrimSpace(chatID)
+	userID = strings.TrimSpace(userID)
+	if chatID == "" {
+		return ""
+	}
+	if userID == "" {
+		return chatID + ":*"
+	}
+	return chatID + ":" + userID
+}
+
+// PlayCommand 处理 /play 趣味互动命令。
+func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
+	if u.Message == nil || u.Message.Chat == nil {
+		return
+	}
+	logClientRequest(u, "command:/play")
+
+	mode := parsePlayMode(u.Message.Text)
+	chatID := u.Message.Chat.ID
+
+	switch mode {
+	case "":
+		safeSend(bot, chatID, "趣味互动（不脱离决策）：\n"+
+			"/play snapshot 10 秒快照（结论+风险）\n"+
+			"/play devil    反方视角（专找盲点）\n"+
+			"/play crossroad A/B 路线代价对比\n"+
+			"/play failsafe 止损动作优先\n"+
+			"/play event    抽历史事件卡\n"+
+			"/play challenge 抽决策挑战题\n\n"+
+			"轻娱乐：/play dice 或 /play coin")
+	case "snapshot":
+		safeSend(bot, chatID, "快照模式已开启。给我一句当前议题，我会回你：一句结论 + 一条最大风险。")
+	case "devil":
+		safeSend(bot, chatID, "挑战者模式已开启。把你的当前方案发我，我会从反方立场指出 2 个高概率盲点。")
+	case "crossroad":
+		safeSend(bot, chatID, "岔路口模式已开启。请给我 A/B 两条路线，我会按时间、资源、可逆性做对比。")
+	case "failsafe":
+		safeSend(bot, chatID, "止损模式已开启。描述你最担心的失败场景，我先给最小止损动作（24 小时内可执行）。")
+	case "event":
+		card := pickOne(eventCards)
+		safeSend(bot, chatID, "历史事件卡：\n"+card+"\n\n你可以回复“继续镜像”，我会基于这张卡给四段式建议。")
+	case "challenge":
+		card := pickOne(challengeCards)
+		playState.set(getChatID(u), getUserID(u), "challenge")
+		safeSend(bot, chatID, "决策挑战题：\n"+card+"\n\n回复你的答案，我会给你一版“镜像官点评 + 反直觉提醒”。")
+	case "dice":
+		n := playRandInt(6) + 1
+		safeSend(bot, chatID, fmt.Sprintf("🎲 骰子结果：%d。\n建议：先把这轮决策的风险温度标成低/中/高，再决定推进节奏。", n))
+	case "coin":
+		if playRandInt(2) == 0 {
+			safeSend(bot, chatID, "🪙 正面：先推进。先写下 3 条可验证假设，避免盲冲。")
+		} else {
+			safeSend(bot, chatID, "🪙 反面：先观测。先做一轮低成本验证，再决定是否加注。")
+		}
+	default:
+		safeSend(bot, chatID, "没识别这个模式。可用：`/play snapshot|devil|crossroad|failsafe|event|challenge|dice|coin`")
+	}
+}
+
+// handleFunShortcut 支持非命令的趣味快捷触发。
+func handleFunShortcut(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) bool {
+	if u.Message == nil || u.Message.Chat == nil {
+		return false
+	}
+	if consumePlayPendingIfAny(bot, u, input) {
+		return true
+	}
+
+	text := normalizePlayInput(input)
+	switch text {
+	case "来点好玩的", "玩点什么", "无聊", "小游戏", "来个小游戏":
+		safeSend(bot, u.Message.Chat.ID, "给你三个“好玩但有用”的选项：\n1) /play snapshot\n2) /play devil\n3) /play crossroad")
+		return true
+	case "抽张卡", "抽一张卡", "来张事件卡", "历史彩蛋":
+		safeSend(bot, u.Message.Chat.ID, "历史事件卡：\n"+pickOne(eventCards))
+		return true
+	case "镜官来个快照", "来个快照", "快照模式":
+		safeSend(bot, u.Message.Chat.ID, "快照模式：把议题发来，我用一句结论 + 一条风险回复你。")
+		return true
+	case "反方视角", "挑战者模式", "唱反调":
+		safeSend(bot, u.Message.Chat.ID, "反方视角：把方案发来，我专门找最容易忽略的盲点。")
+		return true
+	case "ab对比", "a/b对比", "岔路口模式":
+		safeSend(bot, u.Message.Chat.ID, "A/B 对比：给我两条路线，我按代价和可逆性给你拆开。")
+		return true
+	case "先说止损", "止损模式":
+		safeSend(bot, u.Message.Chat.ID, "止损模式：告诉我最坏场景，我先给 24 小时止损动作。")
+		return true
+	default:
+		return false
+	}
+}
+
+func consumePlayPendingIfAny(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) bool {
+	chatID := getChatID(u)
+	userID := getUserID(u)
+	state, ok := playState.get(chatID, userID)
+	if !ok {
+		return false
+	}
+
+	answer := strings.TrimSpace(input)
+	if answer == "" {
+		return true
+	}
+	if isPlayCancelPhrase(answer) {
+		playState.clear(chatID, userID)
+		safeSend(bot, chatID, "好的，挑战题先暂停。你随时可以再发 /play challenge。")
+		return true
+	}
+
+	switch state.Mode {
+	case "challenge":
+		playState.clear(chatID, userID)
+		safeSend(bot, chatID, buildChallengeReview(answer))
+		return true
+	default:
+		return false
+	}
+}
+
+func buildChallengeReview(answer string) string {
+	text := strings.TrimSpace(answer)
+	lower := strings.ToLower(text)
+
+	strength := "你有明确取舍意识，没有把问题当成“全都要”。"
+	if strings.Contains(lower, "验证") || strings.Contains(lower, "试错") || strings.Contains(lower, "实验") {
+		strength = "你把“验证”放在前面，这能显著降低方向性失误。"
+	} else if strings.Contains(lower, "现金流") || strings.Contains(lower, "成本") || strings.Contains(lower, "预算") {
+		strength = "你优先考虑资源约束，说明决策有现实感，不是空中战略。"
+	}
+
+	blindspot := "可能忽略了时间窗口：正确方向如果节奏错误，也会输在执行时点。"
+	if strings.Contains(lower, "快") || strings.Contains(lower, "先做") || strings.Contains(lower, "上线") {
+		blindspot = "可能低估了质量债务：短期提速后，返工会吞掉后续窗口期。"
+	} else if strings.Contains(lower, "稳") || strings.Contains(lower, "先修") || strings.Contains(lower, "保守") {
+		blindspot = "可能低估了机会成本：过度求稳会让外部窗口被竞争对手先占。"
+	}
+
+	action := "24 小时内把当前方案写成 3 条可验证假设，并为每条定义“通过/失败”阈值。"
+	anti := "反直觉提醒：真正的风险通常不是“选错”，而是“无法快速证伪错的那条路”。"
+
+	return "【挑战题点评】\n" +
+		"- 你的强点：" + strength + "\n" +
+		"- 可能盲点：" + blindspot + "\n" +
+		"- 修正动作：" + action + "\n" +
+		"- 反直觉提醒：" + anti + "\n\n" +
+		"如需，我可以继续把你的答案做成完整四段式镜像建议。"
+}
+
+func isPlayCancelPhrase(text string) bool {
+	normalized := normalizePlayInput(text)
+	switch normalized {
+	case "取消", "算了", "先不玩了", "不用了", "不回答了", "cancel", "stop":
+		return true
+	default:
+		return false
+	}
+}
+
+func parsePlayMode(raw string) string {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return ""
+	}
+
+	fields := strings.Fields(text)
+	if len(fields) < 2 {
+		return ""
+	}
+	mode := strings.ToLower(strings.TrimSpace(fields[1]))
+	mode = strings.TrimPrefix(mode, "@")
+	return mode
+}
+
+func normalizePlayInput(s string) string {
+	replacer := strings.NewReplacer("，", "", ",", "", "。", "", "！", "", "!", "", "？", "", "?", "", " ", "", "\n", "")
+	return strings.ToLower(strings.TrimSpace(replacer.Replace(s)))
+}
+
+func pickOne(items []string) string {
+	if len(items) == 0 {
+		return ""
+	}
+	return items[playRandInt(len(items))]
+}
+
+func playRandInt(max int) int {
+	if max <= 0 {
+		return 0
+	}
+	playRandMu.Lock()
+	defer playRandMu.Unlock()
+	v := playRand.Intn(max)
+	log.Printf("[Play] rand=%d max=%d", v, max)
+	return v
+}

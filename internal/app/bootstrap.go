@@ -1,0 +1,150 @@
+package app
+
+import (
+	"log"
+	"os"
+	"path/filepath"
+	"runtime"
+
+	"history-mirror-officer-go/internal/config"
+	"history-mirror-officer-go/internal/handlers"
+	"history-mirror-officer-go/internal/repository/sqlite"
+	"history-mirror-officer-go/internal/services"
+	"history-mirror-officer-go/internal/services/chat"
+	"history-mirror-officer-go/internal/services/memory"
+
+	agentsdk "github.com/cyberFlowTech/zapry-agents-sdk-go"
+)
+
+func Bootstrap() {
+	// 先读取 .env，再按 DEPLOY_ENV 统一映射运行环境。
+	config.LoadDotEnv()
+	config.ApplyDeployEnv()
+
+	agentCfg, err := agentsdk.NewAgentConfigFromEnv()
+	if err != nil {
+		log.Fatalf("Agent 配置加载失败: %v", err)
+	}
+
+	cfg := config.Load()
+	log.Println(cfg.Summary())
+
+	handlers.Cfg = cfg
+
+	db := sqlite.GetDB()
+	if err := db.InitTables(); err != nil {
+		log.Fatalf("数据库初始化失败: %v", err)
+	}
+	log.Println("✅ SQLite 数据库初始化完成")
+
+	rt := services.NewRuntime(cfg)
+	handlers.RT = rt
+
+	_ = os.Setenv("RUNTIME_MODE", cfg.RuntimeMode)
+	agentCfg.RuntimeMode = cfg.RuntimeMode
+
+	agent, err := agentsdk.NewZapryAgent(agentCfg)
+	if err != nil {
+		log.Fatalf("Agent 创建失败: %v", err)
+	}
+
+	if source, loadErr := loadProfileSource(); loadErr != nil {
+		log.Fatalf("[Bootstrap] profileSource 加载失败，停止启动（请检查 SOUL.md / skills/*/SKILL.md）: %v", loadErr)
+	} else {
+		agent.SetProfileSource(source)
+		log.Printf("[Bootstrap] profileSource 已加载 snapshot=%s skills=%d", source.SnapshotID, len(source.Skills))
+
+		// 兼容兜底：保留原 Runtime 聊天链路（主要用于群聊场景）
+		prompt := agentsdk.BuildRuntimeSystemPromptFromSource(source)
+		elena := chat.NewElenaAI(cfg.OpenAIAPIKey, cfg.OpenAIBaseURL, cfg.OpenAIModel)
+		rt.SetChatRunner(prompt, elena.BuildLLMFunc())
+		rt.SetMemory(memory.NewUserMemoryManager())
+
+		// 切换到 SDK 自动模式：记忆 + 自然对话 + Persona Tick 自动托管
+		toolRegistry := chat.BuildToolRegistry(&chat.ToolDeps{})
+		guardrailMgr := chat.BuildGuardrailManager()
+		elena.SetToolRegistry(toolRegistry)
+		elena.SetGuardrails(guardrailMgr)
+
+		autoRuntime, autoErr := agentsdk.EnableAutoConversation(agent, agentsdk.AutoConversationOptions{
+			LLMFn:        elena.BuildLLMFunc(),
+			ToolRegistry: toolRegistry,
+			Guardrails:   guardrailMgr,
+			LoopMaxTurns: 5,
+		})
+		if autoErr != nil {
+			log.Fatalf("[Bootstrap] 自动会话模式启用失败: %v", autoErr)
+		}
+		handlers.SetAutoConversationRuntime(autoRuntime)
+		log.Println("✅ 自动会话模式已启用（记忆+拟人化）")
+	}
+
+	registerAllHandlers(agent)
+	registerLifecycle(agent)
+	registerErrorHandler(agent)
+
+	log.Println("[Bootstrap] 启动完成，开始监听...")
+	agent.Run()
+}
+
+func registerAllHandlers(agent *agentsdk.ZapryAgent) {
+	agent.AddCommand("start", handlers.StartCommand)
+	agent.AddCommand("help", handlers.HelpCommand)
+	agent.AddCommand("intro", handlers.IntroCommand)
+	agent.AddCommand("about", handlers.IntroCommand)
+	agent.AddCommand("mirror", handlers.MirrorCommand)
+	agent.AddCommand("play", handlers.PlayCommand)
+
+	agent.AddMessage("private", handlers.HandlePrivateMessage)
+	agent.AddMessage("group", handlers.HandleGroupMention)
+}
+
+func registerLifecycle(agent *agentsdk.ZapryAgent) {
+	agent.OnPostInit(func(zb *agentsdk.ZapryAgent) {
+		registerBotCommands(zb)
+	})
+
+	agent.OnPostShutdown(func(zb *agentsdk.ZapryAgent) {
+		db := sqlite.GetDB()
+		_ = db.Close()
+
+		log.Println("[Bootstrap] 所有服务已停止")
+	})
+}
+
+func registerBotCommands(agent *agentsdk.ZapryAgent) {
+	setCmd := agentsdk.NewSetMyCommands(
+		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
+		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像四段式分析"},
+		agentsdk.BotCommand{Command: "play", Description: "互动模式：快照/反方/A-B/止损"},
+		agentsdk.BotCommand{Command: "intro", Description: "查看历史镜像官介绍"},
+		agentsdk.BotCommand{Command: "help", Description: "查看历史镜像分析帮助"},
+	)
+	if _, err := agent.Bot.Request(setCmd); err != nil {
+		log.Printf("[Bootstrap] 命令菜单注册失败（平台可能不支持）: %v", err)
+		return
+	}
+	log.Println("✅ Bot 命令菜单已注册")
+}
+
+func registerErrorHandler(agent *agentsdk.ZapryAgent) {
+	agent.OnError(func(api *agentsdk.AgentAPI, update agentsdk.Update, err error) {
+		log.Printf("[Error] %v", err)
+		if update.Message != nil && update.Message.Chat != nil {
+			chatID := update.Message.Chat.ID
+			msg := agentsdk.NewMessage(chatID, handlers.MsgGenericError)
+			if _, sendErr := api.Send(msg); sendErr != nil {
+				log.Printf("[Error] 无法发送错误通知: %v", sendErr)
+			}
+		}
+	})
+}
+
+func loadProfileSource() (*agentsdk.ProfileSource, error) {
+	_, thisFile, _, ok := runtime.Caller(0)
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	projectRoot := filepath.Join(filepath.Dir(thisFile), "..", "..")
+	return agentsdk.BuildProfileSourceFromDir(projectRoot, "history-mirror-officer-agent")
+}
