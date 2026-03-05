@@ -22,7 +22,7 @@
 ## 命令约定（Command Contract）
 
 - `/mirror [议题]`：标准镜像分析（advisor）。
-- `/mbti`：查看当前固定 MBTI（全局统一，不按用户区分）。
+- `/mbti`：查看我的人格风格（MBTI）。
 - `/duel [议题]`：A/B 路线对战。
 - `/roast [议题]`：反方审计模式。
 - `/review <记录ID> 达标|未达标|止损 [备注]`：回写复盘结果。

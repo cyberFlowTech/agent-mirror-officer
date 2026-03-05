@@ -68,7 +68,7 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"   /duel 我们先做增长还是先补稳定性？\n" +
 		"   /roast 我们计划全量重构，帮我找盲点\n\n" +
 		"人格命令：\n" +
-		"   /mbti            查看当前固定 MBTI（全局统一）\n\n" +
+		"   /mbti            查看我的人格风格（MBTI）\n\n" +
 		"复盘命令：\n" +
 		"   /review <记录ID> 达标|未达标|止损 [备注]\n\n" +
 		"我会返回四段式建议：历史案例摘要、成败关键因素、可迁移原则、风险预警。\n\n" +
