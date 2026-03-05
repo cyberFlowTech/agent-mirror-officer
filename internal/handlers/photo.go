@@ -175,6 +175,9 @@ func handlePhotoAnalysis(bot *agentsdk.AgentAPI, u agentsdk.Update, scene string
 	if scene == "" {
 		scene = "用户未提供额外场景说明，请先基于图像本身给判断，再给需要补充的信息。"
 	}
+	if hasPhoto {
+		safeSend(bot, chatID, "收到图片，正在分析中，请稍等几秒。")
+	}
 	if RT == nil {
 		safeSend(bot, chatID, MsgChatUnavailable)
 		return
@@ -239,15 +242,14 @@ func runPhotoTextTask(bot *agentsdk.AgentAPI, u agentsdk.Update, instruction str
 }
 
 func runPhotoVisionAnalysis(bot *agentsdk.AgentAPI, u agentsdk.Update, scene, userID string) (string, bool) {
-	if bot == nil || u.Message == nil || len(u.Message.Photo) == 0 || Cfg == nil {
+	if bot == nil || u.Message == nil || Cfg == nil {
 		return "", false
 	}
 	if strings.TrimSpace(Cfg.OpenAIAPIKey) == "" {
 		return "", false
 	}
 
-	photo := u.Message.Photo[len(u.Message.Photo)-1]
-	fileID := strings.TrimSpace(photo.FileID)
+	fileID := extractImageFileID(u.Message)
 	if fileID == "" {
 		return "", false
 	}
@@ -369,7 +371,7 @@ func loadPhotoSkillMarkdown() (string, error) {
 }
 
 func consumePhotoPendingIfAny(bot *agentsdk.AgentAPI, u agentsdk.Update) bool {
-	if u.Message == nil || len(u.Message.Photo) == 0 {
+	if u.Message == nil || !isImageMessage(u.Message) {
 		return false
 	}
 	chatID := getChatID(u)
@@ -388,6 +390,38 @@ func parsePhotoSceneFromCaption(caption string) string {
 		text = payload
 	}
 	return strings.TrimSpace(text)
+}
+
+func isImageMessage(msg *agentsdk.Message) bool {
+	if msg == nil {
+		return false
+	}
+	if len(msg.Photo) > 0 {
+		return true
+	}
+	if msg.Document != nil {
+		mime := strings.ToLower(strings.TrimSpace(msg.Document.MimeType))
+		if strings.HasPrefix(mime, "image/") {
+			return true
+		}
+	}
+	return false
+}
+
+func extractImageFileID(msg *agentsdk.Message) string {
+	if msg == nil {
+		return ""
+	}
+	if len(msg.Photo) > 0 {
+		return strings.TrimSpace(msg.Photo[len(msg.Photo)-1].FileID)
+	}
+	if msg.Document != nil {
+		mime := strings.ToLower(strings.TrimSpace(msg.Document.MimeType))
+		if strings.HasPrefix(mime, "image/") {
+			return strings.TrimSpace(msg.Document.FileID)
+		}
+	}
+	return ""
 }
 
 func photoCommandText(msg *agentsdk.Message) string {

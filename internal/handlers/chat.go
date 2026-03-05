@@ -27,7 +27,7 @@ func HandlePrivateMessage(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	if consumePhotoPendingIfAny(bot, u) {
 		return
 	}
-	if len(u.Message.Photo) > 0 {
+	if isImageMessage(u.Message) {
 		caption := parsePhotoSceneFromCaption(u.Message.Caption)
 		handlePhotoAnalysis(bot, u, caption, true)
 		return
@@ -71,7 +71,7 @@ func HandleGroupMention(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	if consumePhotoPendingIfAny(bot, u) {
 		return
 	}
-	if len(u.Message.Photo) > 0 {
+	if isImageMessage(u.Message) {
 		caption := parsePhotoSceneFromCaption(u.Message.Caption)
 		handlePhotoAnalysis(bot, u, caption, true)
 		return

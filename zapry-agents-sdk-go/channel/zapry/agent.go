@@ -444,8 +444,12 @@ func summarizeUpdateForTrace(update Update) string {
 		if update.Message.IsCommand() {
 			cmd = update.Message.Command()
 		}
+		hasPhoto := len(update.Message.Photo) > 0
+		hasDocument := update.Message.Document != nil
+		hasVideo := update.Message.Video != nil
+		hasVoice := update.Message.Voice != nil
 		return fmt.Sprintf(
-			"update_id=%d kind=message chat_id=%s chat_type=%s from=%s from_is_bot=%t is_command=%t command=%q text=%q",
+			"update_id=%d kind=message chat_id=%s chat_type=%s from=%s from_is_bot=%t is_command=%t command=%q text=%q caption=%q has_photo=%t has_document=%t has_video=%t has_voice=%t",
 			update.UpdateID,
 			chatID,
 			chatType,
@@ -454,6 +458,11 @@ func summarizeUpdateForTrace(update Update) string {
 			update.Message.IsCommand(),
 			cmd,
 			summarizeTextForTrace(update.Message.Text, 160),
+			summarizeTextForTrace(update.Message.Caption, 120),
+			hasPhoto,
+			hasDocument,
+			hasVideo,
+			hasVoice,
 		)
 	}
 	if update.CallbackQuery != nil {

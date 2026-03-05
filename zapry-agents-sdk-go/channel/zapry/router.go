@@ -67,12 +67,12 @@ func (r *Router) AddCallbackQuery(pattern string, handler HandlerFunc) {
 	}
 }
 
-// AddMessage registers a handler for text messages matching the filter.
+// AddMessage registers a handler for user messages matching the filter.
 //
 // Supported filters:
 //   - "private"  — only private (DM) messages
 //   - "group"    — only group and supergroup messages
-//   - "all"      — all text messages
+//   - "all"      — all user messages
 func (r *Router) AddMessage(filter string, handler HandlerFunc) {
 	r.messages = append(r.messages, messageRoute{filter: strings.ToLower(filter), handler: handler})
 	if r.debug {
@@ -118,8 +118,8 @@ func (r *Router) Dispatch(agent *AgentAPI, update Update) bool {
 		}
 	}
 
-	// 3. Plain text messages (non-command)
-	if update.Message != nil && !update.Message.IsCommand() && update.Message.Text != "" {
+	// 3. User messages (non-command): text/caption/media.
+	if update.Message != nil && !update.Message.IsCommand() && isDispatchableUserMessage(update.Message) {
 		chatType := ""
 		if update.Message.Chat != nil {
 			chatType = strings.ToLower(update.Message.Chat.Type)
@@ -149,15 +149,40 @@ func (r *Router) Dispatch(agent *AgentAPI, update Update) bool {
 	return false
 }
 
+// isDispatchableUserMessage limits message routing to user-generated content
+// and excludes service events (e.g. chat title/photo updates).
+func isDispatchableUserMessage(msg *Message) bool {
+	if msg == nil {
+		return false
+	}
+	if strings.TrimSpace(msg.Text) != "" || strings.TrimSpace(msg.Caption) != "" {
+		return true
+	}
+	if len(msg.Photo) > 0 || msg.Animation != nil || msg.Audio != nil || msg.Document != nil {
+		return true
+	}
+	if msg.Sticker != nil || msg.Video != nil || msg.VideoNote != nil || msg.Voice != nil {
+		return true
+	}
+	if msg.Contact != nil || msg.Dice != nil || msg.Game != nil || msg.Poll != nil {
+		return true
+	}
+	if msg.Venue != nil || msg.Location != nil {
+		return true
+	}
+	return false
+}
+
 // matchMessageFilter checks if a chat type matches the filter.
 func matchMessageFilter(filter, chatType string) bool {
+	chatType = strings.ToLower(strings.TrimSpace(chatType))
 	switch filter {
 	case "all":
 		return true
 	case "private":
-		return chatType == "private"
+		return chatType == "private" || chatType == "dm" || chatType == "direct" || chatType == "user"
 	case "group":
-		return chatType == "group" || chatType == "supergroup"
+		return chatType == "group" || chatType == "supergroup" || chatType == "team"
 	default:
 		return false
 	}
