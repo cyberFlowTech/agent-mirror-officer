@@ -1,6 +1,8 @@
 package app
 
 import (
+	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -124,6 +126,11 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Scheduler) {
 	agent.OnPostInit(func(zb *agentsdk.ZapryAgent) {
 		registerBotCommands(zb)
+		go func() {
+			// 某些平台在初始化瞬间调用 setMyCommands 可能失败，这里做一次延迟重试。
+			time.Sleep(2 * time.Second)
+			registerBotCommands(zb)
+		}()
 		reviewScheduler.SetBot(zb.Bot)
 		if err := reviewScheduler.Start(); err != nil {
 			log.Printf("[Bootstrap] 启动复盘调度失败: %v", err)
@@ -140,6 +147,10 @@ func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Sched
 }
 
 func registerBotCommands(agent *agentsdk.ZapryAgent) {
+	if agent == nil || agent.Bot == nil {
+		log.Printf("[Bootstrap] 命令菜单注册跳过：bot 未就绪")
+		return
+	}
 	full := []agentsdk.BotCommand{
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
@@ -192,6 +203,20 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	setCore := agentsdk.NewSetMyCommands(core...)
 	if _, err := agent.Bot.Request(setCore); err != nil {
 		log.Printf("[Bootstrap] 命令菜单注册失败（core fallback）: %v", err)
+		// 最终兜底：使用最小英文命令集，尽量规避客户端/平台兼容问题导致的全量失败。
+		minimal := []agentsdk.BotCommand{
+			{Command: "start", Description: "start"},
+			{Command: "help", Description: "help"},
+			{Command: "mirror", Description: "mirror analysis"},
+			{Command: "photo", Description: "photo analysis"},
+			{Command: "review", Description: "submit review"},
+		}
+		setMinimal := agentsdk.NewSetMyCommands(minimal...)
+		if _, minErr := agent.Bot.Request(setMinimal); minErr != nil {
+			log.Printf("[Bootstrap] 命令菜单注册失败（minimal fallback）: %v", minErr)
+			return
+		}
+		log.Printf("✅ Bot 命令菜单已注册（minimal fallback, %d 条）", len(minimal))
 		return
 	}
 	log.Printf("✅ Bot 命令菜单已注册（core fallback, %d 条）", len(core))
@@ -229,5 +254,123 @@ func loadProfileSource() (*agentsdk.ProfileSource, error) {
 		profileName = "history-mirror-officer-agent"
 	}
 
-	return agentsdk.BuildProfileSourceFromDir(profileDir, profileName)
+	finalProfileDir := profileDir
+	cleanup := func() {}
+	if !sameAbsPath(profileDir, projectRoot) {
+		mergedDir, mergedCleanup, err := buildMergedProfileDir(projectRoot, profileDir)
+		if err != nil {
+			return nil, err
+		}
+		finalProfileDir = mergedDir
+		cleanup = mergedCleanup
+	}
+	defer cleanup()
+
+	return agentsdk.BuildProfileSourceFromDir(finalProfileDir, profileName)
+}
+
+// buildMergedProfileDir 组装“共享 skills + agent 本地覆写”的临时 profile 目录。
+func buildMergedProfileDir(projectRoot, profileDir string) (string, func(), error) {
+	tmpDir, err := os.MkdirTemp("", "agent-profile-merged-*")
+	if err != nil {
+		return "", nil, fmt.Errorf("创建临时 profile 目录失败: %w", err)
+	}
+	cleanup := func() { _ = os.RemoveAll(tmpDir) }
+
+	sharedSoul := filepath.Join(projectRoot, "SOUL.md")
+	localSoul := filepath.Join(profileDir, "SOUL.md")
+	targetSoul := filepath.Join(tmpDir, "SOUL.md")
+	switch {
+	case fileExists(localSoul):
+		if err := copyFile(localSoul, targetSoul); err != nil {
+			cleanup()
+			return "", nil, fmt.Errorf("复制本地 SOUL 失败: %w", err)
+		}
+	case fileExists(sharedSoul):
+		if err := copyFile(sharedSoul, targetSoul); err != nil {
+			cleanup()
+			return "", nil, fmt.Errorf("复制共享 SOUL 失败: %w", err)
+		}
+	default:
+		cleanup()
+		return "", nil, fmt.Errorf("未找到 SOUL.md（shared=%s local=%s）", sharedSoul, localSoul)
+	}
+
+	sharedSkills := filepath.Join(projectRoot, "skills")
+	localSkills := filepath.Join(profileDir, "skills")
+	targetSkills := filepath.Join(tmpDir, "skills")
+	if err := copyDirInto(sharedSkills, targetSkills); err != nil {
+		cleanup()
+		return "", nil, fmt.Errorf("复制共享 skills 失败: %w", err)
+	}
+	if err := copyDirInto(localSkills, targetSkills); err != nil {
+		cleanup()
+		return "", nil, fmt.Errorf("复制本地 skills 覆写失败: %w", err)
+	}
+
+	return tmpDir, cleanup, nil
+}
+
+func copyDirInto(srcDir, dstDir string) error {
+	info, err := os.Stat(srcDir)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	if !info.IsDir() {
+		return nil
+	}
+	return filepath.Walk(srcDir, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		rel, err := filepath.Rel(srcDir, path)
+		if err != nil {
+			return err
+		}
+		target := filepath.Join(dstDir, rel)
+		if info.IsDir() {
+			return os.MkdirAll(target, 0o755)
+		}
+		return copyFile(path, target)
+	})
+}
+
+func copyFile(src, dst string) error {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+	if _, err := io.Copy(out, in); err != nil {
+		return err
+	}
+	return out.Sync()
+}
+
+func fileExists(path string) bool {
+	if path == "" {
+		return false
+	}
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
+}
+
+func sameAbsPath(a, b string) bool {
+	aa, errA := filepath.Abs(a)
+	bb, errB := filepath.Abs(b)
+	if errA != nil || errB != nil {
+		return a == b
+	}
+	return aa == bb
 }
