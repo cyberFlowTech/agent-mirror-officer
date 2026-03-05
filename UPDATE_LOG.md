@@ -12,6 +12,9 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 扩展摄影能力命令：新增 `/photoplan`（拍摄计划）与 `/photoparams`（参数建议），并同步菜单、帮助文案与 SOUL 命令契约 | `internal/handlers/photo.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `SOUL.md`
+- 2026-03-05 | `uncommitted` | 落地摄影入口：新增 `/photo` 命令与图片消息 caption 分析链路，并接入命令菜单与帮助文案 | `internal/handlers/photo.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`
+- 2026-03-05 | `uncommitted` | 新增第二个 agent 骨架 `photo-mirror-officer`：独立 SOUL + skills，并支持通过环境变量切换 profile 加载 | `internal/app/bootstrap.go`, `cmd/photo-mirror-officer/main.go`, `agents/photo-mirror-officer/SOUL.md`, `agents/photo-mirror-officer/skills/photo-analysis/SKILL.md`, `agents/photo-mirror-officer/skills/history-mirror/SKILL.md`
 - 2026-03-05 | `uncommitted` | 命令菜单注册增强：全量命令 3 次重试，失败自动降级核心命令集，避免客户端菜单空白 | `internal/app/bootstrap.go`
 - 2026-03-05 | `uncommitted` | 统一命令响应口吻：移除“好玩但有用”等娱乐化描述，改为人设化决策文案 | `internal/handlers/command.go`, `internal/handlers/fun.go`
 - 2026-03-05 | `uncommitted` | MBTI 改为全局固定人格模式：统一 MBTI=INTJ，不再按用户单独设置；命令与话术同步调整 | `internal/handlers/mbti.go`, `internal/services/runtime.go`, `internal/services/memory/user_memory.go`, `internal/handlers/command.go`, `internal/app/bootstrap.go`, `SOUL.md`

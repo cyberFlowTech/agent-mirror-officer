@@ -65,6 +65,10 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"   「我们该先做增长还是先补产品稳定性？窗口期 4 个月，团队 7 人」\n" +
 		"2) 或者命令方式：\n" +
 		"   /mirror 我们是否应从单点工具升级为平台？\n\n" +
+		"   /photo 夜景人像，人物偏暗、背景高光过曝\n\n" +
+		"   /photoplan 咖啡店人像，风格干净，30分钟内出片\n\n" +
+		"   /photoparams 夜景街拍，手机主摄，主体在走动\n\n" +
+		"   （也可以直接发照片，我会先看图再给建议）\n\n" +
 		"   /duel 我们先做增长还是先补稳定性？\n" +
 		"   /roast 我们计划全量重构，帮我找盲点\n\n" +
 		"人格命令：\n" +

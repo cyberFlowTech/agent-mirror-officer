@@ -24,6 +24,11 @@ func HandlePrivateMessage(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	}
 
 	text := strings.TrimSpace(u.Message.Text)
+	if len(u.Message.Photo) > 0 {
+		caption := strings.TrimSpace(u.Message.Caption)
+		handlePhotoAnalysis(bot, u, caption, true)
+		return
+	}
 	if consumePlayPendingIfAny(bot, u, text) {
 		return
 	}
@@ -58,6 +63,11 @@ func HandleGroupMention(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		text = strings.TrimSpace(u.Message.Text)
 	}
 	if consumePlayPendingIfAny(bot, u, text) {
+		return
+	}
+	if len(u.Message.Photo) > 0 {
+		caption := strings.TrimSpace(u.Message.Caption)
+		handlePhotoAnalysis(bot, u, caption, true)
 		return
 	}
 

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"history-mirror-officer-go/internal/config"
@@ -95,6 +96,9 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 	agent.AddCommand("intro", handlers.IntroCommand)
 	agent.AddCommand("about", handlers.IntroCommand)
 	agent.AddCommand("mirror", handlers.MirrorCommand)
+	agent.AddCommand("photo", handlers.PhotoCommand)
+	agent.AddCommand("photoplan", handlers.PhotoPlanCommand)
+	agent.AddCommand("photoparams", handlers.PhotoParamsCommand)
 	agent.AddCommand("mbti", handlers.MBTICommand)
 	agent.AddCommand("duel", handlers.DuelCommand)
 	agent.AddCommand("roast", handlers.RoastCommand)
@@ -139,6 +143,9 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	full := []agentsdk.BotCommand{
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
+		agentsdk.BotCommand{Command: "photo", Description: "摄影分析建议"},
+		agentsdk.BotCommand{Command: "photoplan", Description: "拍摄计划拆解"},
+		agentsdk.BotCommand{Command: "photoparams", Description: "拍摄参数建议"},
 		agentsdk.BotCommand{Command: "mbti", Description: "查看固定MBTI"},
 		agentsdk.BotCommand{Command: "duel", Description: "A/B 路线对战"},
 		agentsdk.BotCommand{Command: "roast", Description: "反方审计找盲点"},
@@ -173,6 +180,9 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 		{Command: "start", Description: "认识历史镜像官"},
 		{Command: "help", Description: "查看使用说明"},
 		{Command: "mirror", Description: "历史镜像分析"},
+		{Command: "photo", Description: "摄影分析建议"},
+		{Command: "photoplan", Description: "拍摄计划拆解"},
+		{Command: "photoparams", Description: "拍摄参数建议"},
 		{Command: "duel", Description: "A/B 路线对战"},
 		{Command: "roast", Description: "反方审计"},
 		{Command: "review", Description: "提交复盘结果"},
@@ -206,5 +216,18 @@ func loadProfileSource() (*agentsdk.ProfileSource, error) {
 		return nil, os.ErrNotExist
 	}
 	projectRoot := filepath.Join(filepath.Dir(thisFile), "..", "..")
-	return agentsdk.BuildProfileSourceFromDir(projectRoot, "history-mirror-officer-agent")
+
+	profileDir := strings.TrimSpace(os.Getenv("AGENT_PROFILE_DIR"))
+	if profileDir == "" {
+		profileDir = projectRoot
+	} else if !filepath.IsAbs(profileDir) {
+		profileDir = filepath.Join(projectRoot, profileDir)
+	}
+
+	profileName := strings.TrimSpace(os.Getenv("AGENT_PROFILE_NAME"))
+	if profileName == "" {
+		profileName = "history-mirror-officer-agent"
+	}
+
+	return agentsdk.BuildProfileSourceFromDir(profileDir, profileName)
 }
