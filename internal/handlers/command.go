@@ -72,7 +72,7 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"复盘命令：\n" +
 		"   /review <记录ID> 达标|未达标|止损 [备注]\n\n" +
 		"我会返回四段式建议：历史案例摘要、成败关键因素、可迁移原则、风险预警。\n\n" +
-		"互动模式（好玩但有用）：\n" +
+		"互动命令（决策辅助）：\n" +
 		"  /snapshot  10 秒快照\n" +
 		"  /devil     反方视角\n" +
 		"  /crossroad A/B 对比\n" +

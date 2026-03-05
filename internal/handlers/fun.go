@@ -162,7 +162,7 @@ func handlePlayModeCommand(bot *agentsdk.AgentAPI, u agentsdk.Update, cmd, mode 
 }
 
 func buildPlayMenuText() string {
-	return "趣味互动（不脱离决策）：\n" +
+	return "互动命令（决策辅助）：\n" +
 		"/snapshot 10 秒快照（结论+风险）\n" +
 		"/devil    反方视角（专找盲点）\n" +
 		"/crossroad A/B 路线代价对比\n" +
@@ -173,7 +173,7 @@ func buildPlayMenuText() string {
 		"/easter   历史彩蛋一句话\n" +
 		"/event    抽历史事件卡\n" +
 		"/challenge 抽决策挑战题\n\n" +
-		"轻娱乐：/dice 或 /coin"
+		"补充：/dice 或 /coin（用于快速打破僵局）"
 }
 
 func handlePlayMode(bot *agentsdk.AgentAPI, u agentsdk.Update, mode, payload string) {
@@ -181,16 +181,16 @@ func handlePlayMode(bot *agentsdk.AgentAPI, u agentsdk.Update, mode, payload str
 
 	switch mode {
 	case "snapshot":
-		safeSend(bot, chatID, "快照模式已开启。给我一句当前议题，我会回你：一句结论 + 一条最大风险。")
+		safeSend(bot, chatID, "已进入快照模式。发一句议题，我给你一句判断 + 一条最大风险。")
 	case "devil":
-		safeSend(bot, chatID, "挑战者模式已开启。把你的当前方案发我，我会从反方立场指出 2 个高概率盲点。")
+		safeSend(bot, chatID, "已进入反方模式。把当前方案发我，我会指出 2 个高概率盲点。")
 	case "crossroad":
-		safeSend(bot, chatID, "岔路口模式已开启。请给我 A/B 两条路线，我会按时间、资源、可逆性做对比。")
+		safeSend(bot, chatID, "已进入岔路口模式。给我 A/B 两条路线，我按时间、资源、可逆性对比。")
 	case "failsafe":
-		safeSend(bot, chatID, "止损模式已开启。描述你最担心的失败场景，我先给最小止损动作（24 小时内可执行）。")
+		safeSend(bot, chatID, "已进入止损模式。描述最担心的失败场景，我先给 24 小时内可执行的止损动作。")
 	case "radar":
 		playState.set(getChatID(u), getUserID(u), "radar")
-		safeSend(bot, chatID, "盲点雷达已开启。请用一句话回复你的当前方案，我会给你 3 个最可能忽略的变量。")
+		safeSend(bot, chatID, "已进入盲点雷达。请用一句话描述方案，我给你 3 个最可能忽略的变量。")
 	case "tempo":
 		if strings.TrimSpace(payload) == "" {
 			safeSend(bot, chatID, "决策节奏器：请发一句当前局势（例如“现金流只够3个月，竞争在加速”），我给你“该快/该慢/先停24h”的建议。")
@@ -207,11 +207,11 @@ func handlePlayMode(bot *agentsdk.AgentAPI, u agentsdk.Update, mode, payload str
 		safeSend(bot, chatID, pickOne(historyEasterEggs))
 	case "event":
 		card := pickOne(eventCards)
-		safeSend(bot, chatID, "历史事件卡：\n"+card+"\n\n你可以回复“继续镜像”，我会基于这张卡给四段式建议。")
+		safeSend(bot, chatID, "历史事件卡：\n"+card+"\n\n如果要继续，请回复“继续镜像”，我会给四段式判断。")
 	case "challenge":
 		card := pickOne(challengeCards)
 		playState.set(getChatID(u), getUserID(u), "challenge")
-		safeSend(bot, chatID, "决策挑战题：\n"+card+"\n\n回复你的答案，我会给你一版“镜像官点评 + 反直觉提醒”。")
+		safeSend(bot, chatID, "决策挑战题：\n"+card+"\n\n回复你的答案，我会给你点评和修正动作。")
 	case "dice":
 		n := playRandInt(6) + 1
 		safeSend(bot, chatID, fmt.Sprintf("🎲 骰子结果：%d。\n建议：先把这轮决策的风险温度标成低/中/高，再决定推进节奏。", n))
@@ -238,13 +238,13 @@ func handleFunShortcut(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 	text := normalizePlayInput(input)
 	switch text {
 	case "来点好玩的", "玩点什么", "无聊", "小游戏", "来个小游戏":
-		safeSend(bot, u.Message.Chat.ID, "给你三个“好玩但有用”的选项：\n1) /snapshot\n2) /devil\n3) /crossroad")
+		safeSend(bot, u.Message.Chat.ID, "给你三个快速决策入口：\n1) /snapshot\n2) /devil\n3) /crossroad")
 		return true
 	case "抽张卡", "抽一张卡", "来张事件卡":
 		safeSend(bot, u.Message.Chat.ID, "历史事件卡：\n"+pickOne(eventCards))
 		return true
 	case "镜官来个快照", "来个快照", "快照模式":
-		safeSend(bot, u.Message.Chat.ID, "快照模式：把议题发来，我用一句结论 + 一条风险回复你。")
+		safeSend(bot, u.Message.Chat.ID, "快照模式：把议题发来，我用一句判断 + 一条风险回复你。")
 		return true
 	case "盲点雷达", "雷达模式":
 		playState.set(getChatID(u), getUserID(u), "radar")

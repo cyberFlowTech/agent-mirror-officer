@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 统一命令响应口吻：移除“好玩但有用”等娱乐化描述，改为人设化决策文案 | `internal/handlers/command.go`, `internal/handlers/fun.go`
 - 2026-03-05 | `uncommitted` | MBTI 改为全局固定人格模式：统一 MBTI=INTJ，不再按用户单独设置；命令与话术同步调整 | `internal/handlers/mbti.go`, `internal/services/runtime.go`, `internal/services/memory/user_memory.go`, `internal/handlers/command.go`, `internal/app/bootstrap.go`, `SOUL.md`
 - 2026-03-05 | `uncommitted` | 新增 MBTI 能力：支持 `/mbti` 查看/设置、自然语言识别 MBTI 问答，并按 MBTI 注入话术风格 | `internal/handlers/mbti.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `internal/services/memory/user_memory.go`, `internal/services/runtime.go`, `SOUL.md`, `prompts/elena_character.txt`
 - 2026-03-05 | `uncommitted` | 命令改造为无空格形式：新增 `/duel`、`/roast` 及一组独立互动命令，并同步 SOUL/技能/提示词映射 | `internal/app/bootstrap.go`, `internal/handlers/tarot.go`, `internal/handlers/fun.go`, `internal/handlers/command.go`, `SOUL.md`, `skills/history-mirror/SKILL.md`, `prompts/history_mirror_v2_template.md`
