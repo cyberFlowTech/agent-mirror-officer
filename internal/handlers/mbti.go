@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	agentsdk "github.com/cyberFlowTech/zapry-agents-sdk-go"
+	"history-mirror-officer-go/internal/services/memory"
 )
 
 var mbtiPattern = regexp.MustCompile(`(?i)(INFJ|INFP|INTJ|INTP|ISFJ|ISFP|ISTJ|ISTP|ENFJ|ENFP|ENTJ|ENTP|ESFJ|ESFP|ESTJ|ESTP)`)
@@ -16,68 +17,32 @@ func MBTICommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		return
 	}
 	logClientRequest(u, "command:/mbti")
-	if RT == nil || RT.Memory == nil {
-		safeSend(bot, u.Message.Chat.ID, "记忆服务暂不可用，稍后再试。")
-		return
-	}
-
 	raw := strings.TrimSpace(u.Message.Text)
 	arg := strings.TrimSpace(strings.TrimPrefix(raw, "/mbti"))
-	userID := getUserID(u)
-	if userID == "" {
-		safeSend(bot, u.Message.Chat.ID, "暂时无法识别你的用户ID，请稍后再试。")
-		return
-	}
-
+	defaultMBTI := memory.DefaultPersonaMBTI()
 	if arg == "" {
-		mbti, err := RT.Memory.GetMBTI(userID)
-		if err != nil || mbti == "" {
-			safeSend(bot, u.Message.Chat.ID, "你还没设置 MBTI。\n可用：/mbti INTJ")
-			return
-		}
-		safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("你当前的 MBTI 是 %s。", mbti))
+		safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("当前机器人固定 MBTI 为 %s（全局统一，对所有用户一致）。", defaultMBTI))
 		return
 	}
-
-	mbti := normalizeMBTI(arg)
-	if mbti == "" {
-		safeSend(bot, u.Message.Chat.ID, "MBTI 格式不正确，请输入如：/mbti ENFP")
-		return
-	}
-	if err := RT.Memory.SetMBTI(userID, mbti); err != nil {
-		safeSend(bot, u.Message.Chat.ID, "保存 MBTI 失败，请稍后再试。")
-		return
-	}
-	safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("已记录你的 MBTI：%s。后续我会按这个风格给你更贴合的建议。", mbti))
+	safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("当前为固定人格模式：MBTI 已锁定为 %s，不按用户单独设置。", defaultMBTI))
 }
 
 func handleMBTIInline(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) bool {
-	if u.Message == nil || u.Message.Chat == nil || RT == nil || RT.Memory == nil {
+	if u.Message == nil || u.Message.Chat == nil {
 		return false
 	}
 	text := strings.TrimSpace(input)
 	if text == "" {
 		return false
 	}
-	userID := getUserID(u)
-	if userID == "" {
-		return false
-	}
-
+	defaultMBTI := memory.DefaultPersonaMBTI()
 	if mbti := normalizeMBTI(text); mbti != "" && isMBTISetIntent(text) {
-		if err := RT.Memory.SetMBTI(userID, mbti); err == nil {
-			safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("收到，已把你的 MBTI 记为 %s。", mbti))
-			return true
-		}
+		safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("当前为固定人格模式：MBTI 统一为 %s，不按用户单独设置。", defaultMBTI))
+		return true
 	}
 
 	if isMBTIQueryIntent(text) {
-		mbti, err := RT.Memory.GetMBTI(userID)
-		if err != nil || mbti == "" {
-			safeSend(bot, u.Message.Chat.ID, "我这边还没记录你的 MBTI。你可以说“我是 INTJ”或用 /mbti INTJ 设置。")
-			return true
-		}
-		safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("你当前记录的 MBTI 是 %s。", mbti))
+		safeSend(bot, u.Message.Chat.ID, fmt.Sprintf("当前机器人固定 MBTI 是 %s（全局统一）。", defaultMBTI))
 		return true
 	}
 	return false
@@ -106,4 +71,3 @@ func isMBTIQueryIntent(text string) bool {
 		strings.Contains(lower, "是什么") ||
 		strings.Contains(lower, "是啥")
 }
-

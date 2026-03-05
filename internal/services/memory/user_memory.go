@@ -12,6 +12,8 @@ import (
 	"history-mirror-officer-go/internal/repository/sqlite"
 )
 
+const defaultPersonaMBTI = "INTJ"
+
 // UserMemoryManager 管理用户长期记忆档案，带内存缓存（TTL=5min）。
 type UserMemoryManager struct {
 	cache    map[string]*cachedMemory
@@ -152,6 +154,11 @@ func MBTIStyleHint(mbti string) string {
 	default:
 		return ""
 	}
+}
+
+// DefaultPersonaMBTI 返回全局固定人格 MBTI。
+func DefaultPersonaMBTI() string {
+	return defaultPersonaMBTI
 }
 
 // FormatMemoryForAI 将用户档案格式化为 AI 可读文本（含时间感知）。

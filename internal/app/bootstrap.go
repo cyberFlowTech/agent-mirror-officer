@@ -138,7 +138,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	setCmd := agentsdk.NewSetMyCommands(
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
-		agentsdk.BotCommand{Command: "mbti", Description: "查看/设置MBTI"},
+		agentsdk.BotCommand{Command: "mbti", Description: "查看固定MBTI"},
 		agentsdk.BotCommand{Command: "duel", Description: "A/B 路线对战"},
 		agentsdk.BotCommand{Command: "roast", Description: "反方审计找盲点"},
 		agentsdk.BotCommand{Command: "review", Description: "提交决策复盘结果"},
