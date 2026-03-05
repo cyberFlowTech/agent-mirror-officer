@@ -642,13 +642,22 @@ func (m *Message) Time() time.Time {
 }
 
 // IsCommand returns true if message starts with a "bot_command" entity.
+// It checks both text Entities and CaptionEntities (for photo/media messages
+// where the command is in the caption).
 func (m *Message) IsCommand() bool {
-	if m.Entities == nil || len(m.Entities) == 0 {
-		return false
+	if len(m.Entities) > 0 {
+		entity := m.Entities[0]
+		if entity.Offset == 0 && entity.IsCommand() {
+			return true
+		}
 	}
-
-	entity := m.Entities[0]
-	return entity.Offset == 0 && entity.IsCommand()
+	if len(m.CaptionEntities) > 0 {
+		entity := m.CaptionEntities[0]
+		if entity.Offset == 0 && entity.IsCommand() {
+			return true
+		}
+	}
+	return false
 }
 
 // Command checks if the message was a command and if it was, returns the
@@ -666,19 +675,36 @@ func (m *Message) Command() string {
 	return command
 }
 
+// commandSource returns the text content and entity for the bot_command.
+// It checks Text/Entities first, then falls back to Caption/CaptionEntities
+// for photo/media messages.
+func (m *Message) commandSource() (string, MessageEntity, bool) {
+	if len(m.Entities) > 0 {
+		e := m.Entities[0]
+		if e.Offset == 0 && e.IsCommand() {
+			return m.Text, e, true
+		}
+	}
+	if len(m.CaptionEntities) > 0 {
+		e := m.CaptionEntities[0]
+		if e.Offset == 0 && e.IsCommand() {
+			return m.Caption, e, true
+		}
+	}
+	return "", MessageEntity{}, false
+}
+
 // CommandWithAt checks if the message was a command and if it was, returns the
 // command. If the Message was not a command, it returns an empty string.
 //
 // If the command contains the at name syntax, it is not removed. Use Command()
 // if you want that.
 func (m *Message) CommandWithAt() string {
-	if !m.IsCommand() {
+	text, entity, ok := m.commandSource()
+	if !ok {
 		return ""
 	}
-
-	// IsCommand() checks that the message begins with a bot_command entity
-	entity := m.Entities[0]
-	return m.Text[1:entity.Length]
+	return text[1:entity.Length]
 }
 
 // CommandArguments checks if the message was a command and if it was,
@@ -691,18 +717,14 @@ func (m *Message) CommandWithAt() string {
 // Even though the latter is not a command conforming to the spec, the API
 // marks "/foo" as command entity.
 func (m *Message) CommandArguments() string {
-	if !m.IsCommand() {
+	text, entity, ok := m.commandSource()
+	if !ok {
 		return ""
 	}
-
-	// IsCommand() checks that the message begins with a bot_command entity
-	entity := m.Entities[0]
-
-	if len(m.Text) == entity.Length {
-		return "" // The command makes up the whole message
+	if len(text) == entity.Length {
+		return ""
 	}
-
-	return m.Text[entity.Length+1:]
+	return text[entity.Length+1:]
 }
 
 // MessageID represents a unique message identifier.

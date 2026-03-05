@@ -85,7 +85,7 @@ func (r *Router) AddMessage(filter string, handler HandlerFunc) {
 func (r *Router) Dispatch(agent *AgentAPI, update Update) bool {
 	trace := r.traceEnabled()
 
-	// 1. Command messages
+	// 1a. Command messages (entity-based, standard path)
 	if update.Message != nil && update.Message.IsCommand() {
 		cmd := update.Message.Command()
 		if handler, ok := r.commands[cmd]; ok {
@@ -99,6 +99,24 @@ func (r *Router) Dispatch(agent *AgentAPI, update Update) bool {
 			log.Printf("[RouteTrace] command not matched command=/%s", cmd)
 		}
 		// Unknown command — fall through to message handlers
+	}
+
+	// 1b. Text-based command fallback: some platforms (e.g. Zapry) may not
+	// include entities for all commands. If the text starts with "/" and
+	// matches a registered command, route it even without entities.
+	if update.Message != nil && !update.Message.IsCommand() {
+		if cmd, ok := r.extractTextCommand(update.Message); ok {
+			if handler, exists := r.commands[cmd]; exists {
+				if trace {
+					log.Printf("[RouteTrace] matched command=/%s (text-fallback)", cmd)
+				}
+				handler(agent, update)
+				return true
+			}
+			if trace {
+				log.Printf("[RouteTrace] command not matched command=/%s (text-fallback)", cmd)
+			}
+		}
 	}
 
 	// 2. Callback queries
@@ -186,6 +204,38 @@ func matchMessageFilter(filter, chatType string) bool {
 	default:
 		return false
 	}
+}
+
+// extractTextCommand parses a command name from message text/caption when
+// the platform did not provide bot_command entities. It only matches against
+// commands already registered in the router to avoid false positives.
+func (r *Router) extractTextCommand(msg *Message) (string, bool) {
+	text := strings.TrimSpace(msg.Text)
+	if text == "" {
+		text = strings.TrimSpace(msg.Caption)
+	}
+	if !strings.HasPrefix(text, "/") {
+		return "", false
+	}
+	// Extract the first token after "/"
+	// "/photo_url https://... desc" → "photo_url"
+	// "/photo_url@botname arg"     → "photo_url"
+	cmdToken := text[1:] // strip leading "/"
+	if idx := strings.IndexAny(cmdToken, " \t\n"); idx >= 0 {
+		cmdToken = cmdToken[:idx]
+	}
+	// Strip @botname suffix
+	if idx := strings.Index(cmdToken, "@"); idx >= 0 {
+		cmdToken = cmdToken[:idx]
+	}
+	cmdToken = strings.ToLower(strings.TrimSpace(cmdToken))
+	if cmdToken == "" {
+		return "", false
+	}
+	if _, registered := r.commands[cmdToken]; registered {
+		return cmdToken, true
+	}
+	return "", false
 }
 
 func (r *Router) traceEnabled() bool {

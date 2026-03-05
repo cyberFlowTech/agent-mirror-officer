@@ -145,6 +145,100 @@ func PhotoPlanCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	handlePhotoPlan(bot, u, prompt)
 }
 
+// PhotoURLCommand 处理 /photo_url <图片链接> [说明]。
+// 完全绕开群聊媒体投递限制，直接通过 URL 分析图片。
+func PhotoURLCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
+	if u.Message == nil || u.Message.Chat == nil {
+		return
+	}
+	logClientRequest(u, "command:/photo_url")
+	raw := strings.TrimSpace(photoCommandText(u.Message))
+	payload := extractCommandPayload(raw, "photo_url")
+	if payload == "" {
+		safeSend(bot, u.Message.Chat.ID,
+			"用法：/photo_url <图片链接> [场景说明]\n"+
+				"例如：/photo_url https://example.com/photo.jpg 夜景人像，人物偏暗")
+		return
+	}
+
+	imageURL, scene := splitFirstToken(payload)
+	if !strings.HasPrefix(imageURL, "http://") && !strings.HasPrefix(imageURL, "https://") {
+		safeSend(bot, u.Message.Chat.ID, "第一个参数需要是 http/https 开头的图片链接。")
+		return
+	}
+	if scene == "" {
+		scene = "用户未提供额外场景说明，请先基于图像本身给判断，再给需要补充的信息。"
+	}
+
+	chatID := u.Message.Chat.ID
+	userID := getUserID(u)
+	safeSend(bot, chatID, "收到图片链接，正在分析中，请稍等几秒。")
+
+	if reply, ok := runPhotoVisionAnalysisByURL(imageURL, scene, userID); ok {
+		safeSend(bot, chatID, reply)
+		return
+	}
+	safeSend(bot, chatID, "图片分析失败，请检查链接是否可访问，或稍后再试。")
+}
+
+func splitFirstToken(s string) (string, string) {
+	s = strings.TrimSpace(s)
+	idx := strings.IndexAny(s, " \t\n")
+	if idx < 0 {
+		return s, ""
+	}
+	return s[:idx], strings.TrimSpace(s[idx+1:])
+}
+
+func runPhotoVisionAnalysisByURL(imageURL, scene, userID string) (string, bool) {
+	if Cfg == nil || strings.TrimSpace(Cfg.OpenAIAPIKey) == "" {
+		return "", false
+	}
+
+	clientCfg := openai.DefaultConfig(strings.TrimSpace(Cfg.OpenAIAPIKey))
+	if strings.TrimSpace(Cfg.OpenAIBaseURL) != "" {
+		clientCfg.BaseURL = strings.TrimSpace(Cfg.OpenAIBaseURL)
+	}
+	client := openai.NewClientWithConfig(clientCfg)
+	model := strings.TrimSpace(Cfg.OpenAIModel)
+	if model == "" {
+		model = "gpt-4o-mini"
+	}
+
+	systemPrompt := buildPhotoVisionSystemPrompt()
+	userText := "用户补充信息：" + scene
+
+	req := openai.ChatCompletionRequest{
+		Model: model,
+		Messages: []openai.ChatCompletionMessage{
+			{Role: openai.ChatMessageRoleSystem, Content: systemPrompt},
+			{
+				Role: openai.ChatMessageRoleUser,
+				MultiContent: []openai.ChatMessagePart{
+					{Type: openai.ChatMessagePartTypeText, Text: userText},
+					{Type: openai.ChatMessagePartTypeImageURL, ImageURL: &openai.ChatMessageImageURL{URL: imageURL}},
+				},
+			},
+		},
+		MaxTokens: 900,
+		User:      strings.TrimSpace(userID),
+	}
+
+	resp, err := client.CreateChatCompletion(context.Background(), req)
+	if err != nil {
+		log.Printf("[Photo] URL 视觉分析失败: %v", err)
+		return "", false
+	}
+	if len(resp.Choices) == 0 {
+		return "", false
+	}
+	reply := strings.TrimSpace(resp.Choices[0].Message.Content)
+	if reply == "" {
+		return "", false
+	}
+	return reply, true
+}
+
 // PhotoParamsCommand 处理 /photoparams [场景说明] 命令。
 func PhotoParamsCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	if u.Message == nil || u.Message.Chat == nil {

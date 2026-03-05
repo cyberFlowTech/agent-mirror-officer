@@ -41,6 +41,22 @@ func (bot *AgentAPI) SetZapryCompat(enabled bool) {
 	bot.zapryCompat = enabled
 }
 
+func rawUpdateLogEnabled() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("ZAPRY_RAW_UPDATE_LOG"))) {
+	case "1", "true", "yes", "on":
+		return true
+	default:
+		return false
+	}
+}
+
+func truncateRawJSON(data json.RawMessage, maxBytes int) string {
+	if len(data) <= maxBytes {
+		return string(data)
+	}
+	return string(data[:maxBytes]) + "...(truncated)"
+}
+
 func routeTraceEnvEnabled() bool {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("ZAPRY_ROUTE_TRACE"))) {
 	case "1", "true", "yes", "on":
@@ -431,6 +447,10 @@ func (bot *AgentAPI) GetUpdates(config UpdateConfig) ([]Update, error) {
 		return []Update{}, err
 	}
 
+	if rawUpdateLogEnabled() {
+		log.Printf("[RawUpdate] polling result_bytes=%d body=%s", len(resp.Result), truncateRawJSON(resp.Result, 4096))
+	}
+
 	var updates []Update
 	err = json.Unmarshal(resp.Result, &updates)
 
@@ -552,9 +572,17 @@ func (bot *AgentAPI) HandleUpdate(r *http.Request) (*Update, error) {
 		return nil, err
 	}
 
+	body, readErr := io.ReadAll(r.Body)
+	if readErr != nil {
+		return nil, readErr
+	}
+
+	if rawUpdateLogEnabled() {
+		log.Printf("[RawUpdate] webhook bytes=%d body=%s", len(body), truncateRawJSON(body, 4096))
+	}
+
 	var update Update
-	err := json.NewDecoder(r.Body).Decode(&update)
-	if err != nil {
+	if err := json.Unmarshal(body, &update); err != nil {
 		return nil, err
 	}
 

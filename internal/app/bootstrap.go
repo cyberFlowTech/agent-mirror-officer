@@ -101,6 +101,7 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 	agent.AddCommand("photo", handlers.PhotoCommand)
 	agent.AddCommand("photoplan", handlers.PhotoPlanCommand)
 	agent.AddCommand("photoparams", handlers.PhotoParamsCommand)
+	agent.AddCommand("photo_url", handlers.PhotoURLCommand)
 	agent.AddCommand("mbti", handlers.MBTICommand)
 	agent.AddCommand("duel", handlers.DuelCommand)
 	agent.AddCommand("roast", handlers.RoastCommand)
@@ -157,6 +158,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 		agentsdk.BotCommand{Command: "photo", Description: "摄影分析建议"},
 		agentsdk.BotCommand{Command: "photoplan", Description: "拍摄计划拆解"},
 		agentsdk.BotCommand{Command: "photoparams", Description: "拍摄参数建议"},
+		agentsdk.BotCommand{Command: "photo_url", Description: "通过链接分析照片"},
 		agentsdk.BotCommand{Command: "mbti", Description: "查看固定MBTI"},
 		agentsdk.BotCommand{Command: "duel", Description: "A/B 路线对战"},
 		agentsdk.BotCommand{Command: "roast", Description: "反方审计找盲点"},
@@ -194,6 +196,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 		{Command: "photo", Description: "摄影分析建议"},
 		{Command: "photoplan", Description: "拍摄计划拆解"},
 		{Command: "photoparams", Description: "拍摄参数建议"},
+		{Command: "photo_url", Description: "通过链接分析照片"},
 		{Command: "duel", Description: "A/B 路线对战"},
 		{Command: "roast", Description: "反方审计"},
 		{Command: "review", Description: "提交复盘结果"},
@@ -209,6 +212,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 			{Command: "help", Description: "help"},
 			{Command: "mirror", Description: "mirror analysis"},
 			{Command: "photo", Description: "photo analysis"},
+			{Command: "photo_url", Description: "photo by URL"},
 			{Command: "review", Description: "submit review"},
 		}
 		setMinimal := agentsdk.NewSetMyCommands(minimal...)

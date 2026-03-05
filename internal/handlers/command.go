@@ -69,6 +69,7 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"   /photo （群聊建议：先触发，再回复机器人提示发图）\n\n" +
 		"   /photoplan 咖啡店人像，风格干净，30分钟内出片\n\n" +
 		"   /photoparams 夜景街拍，手机主摄，主体在走动\n\n" +
+		"   /photo_url <图片链接> [说明] — 群聊直接用链接分析照片\n\n" +
 		"   （也可以直接发照片，我会先看图再给建议）\n\n" +
 		"   /duel 我们先做增长还是先补稳定性？\n" +
 		"   /roast 我们计划全量重构，帮我找盲点\n\n" +

@@ -12,6 +12,11 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `f7d4721` | SDK IsCommand/Command 支持 CaptionEntities，修复图片+caption命令不识别 | `zapry-agents-sdk-go/channel/zapry/types.go`
+- 2026-03-05 | `f7d4721` | SDK Router 新增文本回退命令匹配（step 1b），兼容 Zapry 平台不发 entities 的场景 | `zapry-agents-sdk-go/channel/zapry/router.go`
+- 2026-03-05 | `f7d4721` | 新增 `/photo_url` 命令，通过图片链接分析照片，绕开群聊媒体投递限制 | `internal/handlers/photo.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`
+- 2026-03-05 | `f7d4721` | 新增 `ZAPRY_RAW_UPDATE_LOG` 环境变量，支持原始 JSON 诊断日志 | `zapry-agents-sdk-go/channel/zapry/api.go`
+- 2026-03-05 | `f7d4721` | README 同步更新摄影命令触发方式说明 | `README.md`
 - 2026-03-05 | `uncommitted` | 多 skill 路由规范落地：意图路由升级为 `history-mirror + photo-analysis + chat`，加入优先级冲突规则（`photoplan > photoparams > photo > roast > duel > mirror`）并接入 chat 分发 | `internal/services/intent/router.go`, `internal/handlers/chat.go`, `internal/services/intent/router_test.go`
 - 2026-03-05 | `uncommitted` | 扩展摄影能力命令：新增 `/photoplan`（拍摄计划）与 `/photoparams`（参数建议），并同步菜单、帮助文案与 SOUL 命令契约 | `internal/handlers/photo.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `SOUL.md`
 - 2026-03-05 | `uncommitted` | 落地摄影入口：新增 `/photo` 命令与图片消息 caption 分析链路，并接入命令菜单与帮助文案 | `internal/handlers/photo.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`
