@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 命令菜单注册增强：全量命令 3 次重试，失败自动降级核心命令集，避免客户端菜单空白 | `internal/app/bootstrap.go`
 - 2026-03-05 | `uncommitted` | 统一命令响应口吻：移除“好玩但有用”等娱乐化描述，改为人设化决策文案 | `internal/handlers/command.go`, `internal/handlers/fun.go`
 - 2026-03-05 | `uncommitted` | MBTI 改为全局固定人格模式：统一 MBTI=INTJ，不再按用户单独设置；命令与话术同步调整 | `internal/handlers/mbti.go`, `internal/services/runtime.go`, `internal/services/memory/user_memory.go`, `internal/handlers/command.go`, `internal/app/bootstrap.go`, `SOUL.md`
 - 2026-03-05 | `uncommitted` | 新增 MBTI 能力：支持 `/mbti` 查看/设置、自然语言识别 MBTI 问答，并按 MBTI 注入话术风格 | `internal/handlers/mbti.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `internal/services/memory/user_memory.go`, `internal/services/runtime.go`, `SOUL.md`, `prompts/elena_character.txt`

@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 
 	"history-mirror-officer-go/internal/config"
 	"history-mirror-officer-go/internal/handlers"
@@ -135,7 +136,7 @@ func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Sched
 }
 
 func registerBotCommands(agent *agentsdk.ZapryAgent) {
-	setCmd := agentsdk.NewSetMyCommands(
+	full := []agentsdk.BotCommand{
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
 		agentsdk.BotCommand{Command: "mbti", Description: "查看固定MBTI"},
@@ -154,12 +155,36 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 		agentsdk.BotCommand{Command: "play", Description: "查看互动命令菜单"},
 		agentsdk.BotCommand{Command: "intro", Description: "查看历史镜像官介绍"},
 		agentsdk.BotCommand{Command: "help", Description: "查看历史镜像分析帮助"},
-	)
-	if _, err := agent.Bot.Request(setCmd); err != nil {
-		log.Printf("[Bootstrap] 命令菜单注册失败（平台可能不支持）: %v", err)
+	}
+
+	// 先尝试全量命令，失败则重试；仍失败则降级核心命令，避免客户端菜单为空。
+	for i := 1; i <= 3; i++ {
+		setCmd := agentsdk.NewSetMyCommands(full...)
+		if _, err := agent.Bot.Request(setCmd); err == nil {
+			log.Printf("✅ Bot 命令菜单已注册（full, %d 条）", len(full))
+			return
+		} else {
+			log.Printf("[Bootstrap] 命令菜单注册失败（full, attempt=%d）: %v", i, err)
+			time.Sleep(time.Duration(i) * 300 * time.Millisecond)
+		}
+	}
+
+	core := []agentsdk.BotCommand{
+		{Command: "start", Description: "认识历史镜像官"},
+		{Command: "help", Description: "查看使用说明"},
+		{Command: "mirror", Description: "历史镜像分析"},
+		{Command: "duel", Description: "A/B 路线对战"},
+		{Command: "roast", Description: "反方审计"},
+		{Command: "review", Description: "提交复盘结果"},
+		{Command: "mbti", Description: "查看人格风格"},
+		{Command: "play", Description: "查看互动命令"},
+	}
+	setCore := agentsdk.NewSetMyCommands(core...)
+	if _, err := agent.Bot.Request(setCore); err != nil {
+		log.Printf("[Bootstrap] 命令菜单注册失败（core fallback）: %v", err)
 		return
 	}
-	log.Println("✅ Bot 命令菜单已注册")
+	log.Printf("✅ Bot 命令菜单已注册（core fallback, %d 条）", len(core))
 }
 
 func registerErrorHandler(agent *agentsdk.ZapryAgent) {
