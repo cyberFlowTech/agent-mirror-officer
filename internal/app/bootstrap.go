@@ -94,8 +94,22 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 	agent.AddCommand("intro", handlers.IntroCommand)
 	agent.AddCommand("about", handlers.IntroCommand)
 	agent.AddCommand("mirror", handlers.MirrorCommand)
+	agent.AddCommand("duel", handlers.DuelCommand)
+	agent.AddCommand("roast", handlers.RoastCommand)
 	agent.AddCommand("review", handlers.ReviewCommand)
 	agent.AddCommand("play", handlers.PlayCommand)
+	agent.AddCommand("snapshot", handlers.SnapshotCommand)
+	agent.AddCommand("devil", handlers.DevilCommand)
+	agent.AddCommand("crossroad", handlers.CrossroadCommand)
+	agent.AddCommand("failsafe", handlers.FailsafeCommand)
+	agent.AddCommand("radar", handlers.RadarCommand)
+	agent.AddCommand("tempo", handlers.TempoCommand)
+	agent.AddCommand("wager", handlers.WagerCommand)
+	agent.AddCommand("easter", handlers.EasterCommand)
+	agent.AddCommand("event", handlers.EventCommand)
+	agent.AddCommand("challenge", handlers.ChallengeCommand)
+	agent.AddCommand("dice", handlers.DiceCommand)
+	agent.AddCommand("coin", handlers.CoinCommand)
 
 	agent.AddMessage("private", handlers.HandlePrivateMessage)
 	agent.AddMessage("group", handlers.HandleGroupMention)
@@ -122,9 +136,20 @@ func registerLifecycle(agent *agentsdk.ZapryAgent, reviewScheduler *review.Sched
 func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	setCmd := agentsdk.NewSetMyCommands(
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
-		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像四段式分析"},
+		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
+		agentsdk.BotCommand{Command: "duel", Description: "A/B 路线对战"},
+		agentsdk.BotCommand{Command: "roast", Description: "反方审计找盲点"},
 		agentsdk.BotCommand{Command: "review", Description: "提交决策复盘结果"},
-		agentsdk.BotCommand{Command: "play", Description: "互动模式：快照/反方/A-B/止损"},
+		agentsdk.BotCommand{Command: "snapshot", Description: "10秒快照"},
+		agentsdk.BotCommand{Command: "devil", Description: "反方视角"},
+		agentsdk.BotCommand{Command: "crossroad", Description: "A/B代价对比"},
+		agentsdk.BotCommand{Command: "failsafe", Description: "止损优先"},
+		agentsdk.BotCommand{Command: "radar", Description: "决策盲点雷达"},
+		agentsdk.BotCommand{Command: "tempo", Description: "决策节奏器"},
+		agentsdk.BotCommand{Command: "wager", Description: "赔率声明"},
+		agentsdk.BotCommand{Command: "event", Description: "历史事件卡"},
+		agentsdk.BotCommand{Command: "challenge", Description: "决策挑战题"},
+		agentsdk.BotCommand{Command: "play", Description: "查看互动命令菜单"},
 		agentsdk.BotCommand{Command: "intro", Description: "查看历史镜像官介绍"},
 		agentsdk.BotCommand{Command: "help", Description: "查看历史镜像分析帮助"},
 	)

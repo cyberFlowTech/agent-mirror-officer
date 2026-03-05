@@ -49,5 +49,5 @@
 
 ## 命令映射（用于解析）
 - `/mirror [议题]` -> `mode=advisor`
-- `/mirror duel [议题]` -> `mode=duel`
-- `/mirror roast [议题]` -> `mode=auditor`
+- `/duel [议题]` -> `mode=duel`
+- `/roast [议题]` -> `mode=auditor`

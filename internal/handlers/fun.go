@@ -129,30 +129,57 @@ func playPendingKey(chatID, userID string) string {
 	return chatID + ":" + userID
 }
 
-// PlayCommand 处理 /play 趣味互动命令。
+// PlayCommand 处理 /play 入口命令（展示菜单）。
 func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 	if u.Message == nil || u.Message.Chat == nil {
 		return
 	}
 	logClientRequest(u, "command:/play")
+	safeSend(bot, u.Message.Chat.ID, buildPlayMenuText())
+}
 
-	mode, payload := parsePlayMode(u.Message.Text)
+func SnapshotCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)  { handlePlayModeCommand(bot, u, "/snapshot", "snapshot") }
+func DevilCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)     { handlePlayModeCommand(bot, u, "/devil", "devil") }
+func CrossroadCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) { handlePlayModeCommand(bot, u, "/crossroad", "crossroad") }
+func FailsafeCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)  { handlePlayModeCommand(bot, u, "/failsafe", "failsafe") }
+func RadarCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)     { handlePlayModeCommand(bot, u, "/radar", "radar") }
+func TempoCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)     { handlePlayModeCommand(bot, u, "/tempo", "tempo") }
+func WagerCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)     { handlePlayModeCommand(bot, u, "/wager", "wager") }
+func EasterCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)    { handlePlayModeCommand(bot, u, "/easter", "easter") }
+func EventCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)     { handlePlayModeCommand(bot, u, "/event", "event") }
+func ChallengeCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) { handlePlayModeCommand(bot, u, "/challenge", "challenge") }
+func DiceCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)      { handlePlayModeCommand(bot, u, "/dice", "dice") }
+func CoinCommand(bot *agentsdk.AgentAPI, u agentsdk.Update)      { handlePlayModeCommand(bot, u, "/coin", "coin") }
+
+func handlePlayModeCommand(bot *agentsdk.AgentAPI, u agentsdk.Update, cmd, mode string) {
+	if u.Message == nil || u.Message.Chat == nil {
+		return
+	}
+	logClientRequest(u, "command:"+cmd)
+	raw := strings.TrimSpace(u.Message.Text)
+	payload := strings.TrimSpace(strings.TrimPrefix(raw, cmd))
+	handlePlayMode(bot, u, mode, payload)
+}
+
+func buildPlayMenuText() string {
+	return "趣味互动（不脱离决策）：\n" +
+		"/snapshot 10 秒快照（结论+风险）\n" +
+		"/devil    反方视角（专找盲点）\n" +
+		"/crossroad A/B 路线代价对比\n" +
+		"/failsafe 止损动作优先\n" +
+		"/radar    决策盲点雷达\n" +
+		"/tempo    决策节奏器（快/慢/停）\n" +
+		"/wager    赔率声明（下注视角）\n" +
+		"/easter   历史彩蛋一句话\n" +
+		"/event    抽历史事件卡\n" +
+		"/challenge 抽决策挑战题\n\n" +
+		"轻娱乐：/dice 或 /coin"
+}
+
+func handlePlayMode(bot *agentsdk.AgentAPI, u agentsdk.Update, mode, payload string) {
 	chatID := u.Message.Chat.ID
 
 	switch mode {
-	case "":
-		safeSend(bot, chatID, "趣味互动（不脱离决策）：\n"+
-			"/play snapshot 10 秒快照（结论+风险）\n"+
-			"/play devil    反方视角（专找盲点）\n"+
-			"/play crossroad A/B 路线代价对比\n"+
-			"/play failsafe 止损动作优先\n"+
-			"/play radar    决策盲点雷达\n"+
-			"/play tempo    决策节奏器（快/慢/停）\n"+
-			"/play wager    赔率声明（下注视角）\n"+
-			"/play easter   历史彩蛋一句话\n"+
-			"/play event    抽历史事件卡\n"+
-			"/play challenge 抽决策挑战题\n\n"+
-			"轻娱乐：/play dice 或 /play coin")
 	case "snapshot":
 		safeSend(bot, chatID, "快照模式已开启。给我一句当前议题，我会回你：一句结论 + 一条最大风险。")
 	case "devil":
@@ -195,7 +222,7 @@ func PlayCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 			safeSend(bot, chatID, "🪙 反面：先观测。先做一轮低成本验证，再决定是否加注。")
 		}
 	default:
-		safeSend(bot, chatID, "没识别这个模式。可用：`/play snapshot|devil|crossroad|failsafe|radar|tempo|wager|easter|event|challenge|dice|coin`")
+		safeSend(bot, chatID, "没识别这个模式。可用：`/snapshot|/devil|/crossroad|/failsafe|/radar|/tempo|/wager|/easter|/event|/challenge|/dice|/coin`")
 	}
 }
 
@@ -211,7 +238,7 @@ func handleFunShortcut(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 	text := normalizePlayInput(input)
 	switch text {
 	case "来点好玩的", "玩点什么", "无聊", "小游戏", "来个小游戏":
-		safeSend(bot, u.Message.Chat.ID, "给你三个“好玩但有用”的选项：\n1) /play snapshot\n2) /play devil\n3) /play crossroad")
+		safeSend(bot, u.Message.Chat.ID, "给你三个“好玩但有用”的选项：\n1) /snapshot\n2) /devil\n3) /crossroad")
 		return true
 	case "抽张卡", "抽一张卡", "来张事件卡":
 		safeSend(bot, u.Message.Chat.ID, "历史事件卡：\n"+pickOne(eventCards))
@@ -260,7 +287,7 @@ func consumePlayPendingIfAny(bot *agentsdk.AgentAPI, u agentsdk.Update, input st
 	}
 	if isPlayCancelPhrase(answer) {
 		playState.clear(chatID, userID)
-		safeSend(bot, chatID, "好的，挑战题先暂停。你随时可以再发 /play challenge。")
+		safeSend(bot, chatID, "好的，挑战题先暂停。你随时可以再发 /challenge。")
 		return true
 	}
 

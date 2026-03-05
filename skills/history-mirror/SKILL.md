@@ -12,12 +12,12 @@ metadata:
       - name: "mirror"
         description: "标准历史镜像分析（四段式）"
         usage: "/mirror [当前议题或决策问题]"
-      - name: "mirror duel"
+      - name: "duel"
         description: "输出 A/B 路线历史对战分析"
-        usage: "/mirror duel [当前议题或决策问题]"
-      - name: "mirror roast"
+        usage: "/duel [当前议题或决策问题]"
+      - name: "roast"
         description: "反方审计模式，优先暴露盲点"
-        usage: "/mirror roast [当前议题或决策问题]"
+        usage: "/roast [当前议题或决策问题]"
 ---
 
 # 历史镜像分析 V2

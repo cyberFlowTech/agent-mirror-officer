@@ -12,6 +12,8 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 命令改造为无空格形式：新增 `/duel`、`/roast` 及一组独立互动命令，并同步 SOUL/技能/提示词映射 | `internal/app/bootstrap.go`, `internal/handlers/tarot.go`, `internal/handlers/fun.go`, `internal/handlers/command.go`, `SOUL.md`, `skills/history-mirror/SKILL.md`, `prompts/history_mirror_v2_template.md`
+- 2026-03-05 | `uncommitted` | 新增可复用摄影分析技能 `photo-analysis`，用于“拍照-分析技巧-给建议”场景 | `skills/photo-analysis/SKILL.md`
 - 2026-03-04 | `uncommitted` | 统一润色 SOUL 与提示词文案：对齐命令契约、V2 必填项和风格约束 | `SOUL.md`, `prompts/elena_character.txt`, `prompts/history_mirror_v2_template.md`
 - 2026-03-04 | `uncommitted` | 重构 SOUL 人设：能力边界、命令契约、互动玩法与 V2 输出模板统一 | `SOUL.md`
 - 2026-03-04 | `uncommitted` | 扩展 `/play` 新模式：`radar/tempo/wager/easter`，并支持节奏建议与赔率声明快速输出 | `internal/handlers/fun.go`, `internal/handlers/command.go`

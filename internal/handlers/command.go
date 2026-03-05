@@ -65,20 +65,22 @@ func HelpCommand(bot *agentsdk.AgentAPI, u agentsdk.Update) {
 		"   「我们该先做增长还是先补产品稳定性？窗口期 4 个月，团队 7 人」\n" +
 		"2) 或者命令方式：\n" +
 		"   /mirror 我们是否应从单点工具升级为平台？\n\n" +
+		"   /duel 我们先做增长还是先补稳定性？\n" +
+		"   /roast 我们计划全量重构，帮我找盲点\n\n" +
 		"复盘命令：\n" +
 		"   /review <记录ID> 达标|未达标|止损 [备注]\n\n" +
 		"我会返回四段式建议：历史案例摘要、成败关键因素、可迁移原则、风险预警。\n\n" +
 		"互动模式（好玩但有用）：\n" +
-		"  /play snapshot  10 秒快照\n" +
-		"  /play devil     反方视角\n" +
-		"  /play crossroad A/B 对比\n" +
-		"  /play failsafe  止损优先\n" +
-		"  /play radar     决策盲点雷达\n" +
-		"  /play tempo     决策节奏器\n" +
-		"  /play wager     赔率声明\n" +
-		"  /play easter    历史彩蛋\n" +
-		"  /play event     历史事件卡\n" +
-		"  /play challenge 决策挑战题\n\n" +
+		"  /snapshot  10 秒快照\n" +
+		"  /devil     反方视角\n" +
+		"  /crossroad A/B 对比\n" +
+		"  /failsafe  止损优先\n" +
+		"  /radar     决策盲点雷达\n" +
+		"  /tempo     决策节奏器\n" +
+		"  /wager     赔率声明\n" +
+		"  /easter    历史彩蛋\n" +
+		"  /event     历史事件卡\n" +
+		"  /challenge 决策挑战题\n\n" +
 		fmt.Sprintf("每日免费分析额度：%d 次；超额后单次约 %s USDT。\n", freeDaily, price)
 
 	chatType := u.Message.Chat.Type
