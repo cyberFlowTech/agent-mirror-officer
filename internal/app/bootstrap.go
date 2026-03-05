@@ -94,6 +94,7 @@ func registerAllHandlers(agent *agentsdk.ZapryAgent) {
 	agent.AddCommand("intro", handlers.IntroCommand)
 	agent.AddCommand("about", handlers.IntroCommand)
 	agent.AddCommand("mirror", handlers.MirrorCommand)
+	agent.AddCommand("mbti", handlers.MBTICommand)
 	agent.AddCommand("duel", handlers.DuelCommand)
 	agent.AddCommand("roast", handlers.RoastCommand)
 	agent.AddCommand("review", handlers.ReviewCommand)
@@ -137,6 +138,7 @@ func registerBotCommands(agent *agentsdk.ZapryAgent) {
 	setCmd := agentsdk.NewSetMyCommands(
 		agentsdk.BotCommand{Command: "start", Description: "认识历史镜像官"},
 		agentsdk.BotCommand{Command: "mirror", Description: "历史镜像分析"},
+		agentsdk.BotCommand{Command: "mbti", Description: "查看/设置MBTI"},
 		agentsdk.BotCommand{Command: "duel", Description: "A/B 路线对战"},
 		agentsdk.BotCommand{Command: "roast", Description: "反方审计找盲点"},
 		agentsdk.BotCommand{Command: "review", Description: "提交决策复盘结果"},

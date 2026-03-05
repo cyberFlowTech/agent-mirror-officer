@@ -73,6 +73,11 @@ func (rt *Runtime) RunChat(userMessage, userID, userName string, history []map[s
 			if formatted != "" {
 				effectivePrompt += "\n\n以下是这位用户的个人信息（不是你自己的信息），可在对话中自然引用：\n\n" + formatted
 			}
+			if mbti := rt.Memory.MBTIFromMemory(mem); mbti != "" {
+				if style := memory.MBTIStyleHint(mbti); style != "" {
+					effectivePrompt += "\n\n用户 MBTI：" + mbti + "。请按以下沟通偏好调整表达：\n" + style
+				}
+			}
 		}
 	}
 

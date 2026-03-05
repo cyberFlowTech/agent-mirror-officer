@@ -103,6 +103,57 @@ func (m *UserMemoryManager) DeleteUserMemory(userID string) error {
 	return nil
 }
 
+// SetMBTI 设置用户 MBTI（写入 personality.mbti）。
+func (m *UserMemoryManager) SetMBTI(userID, mbti string) error {
+	mbti = strings.ToUpper(strings.TrimSpace(mbti))
+	if mbti == "" {
+		return fmt.Errorf("empty mbti")
+	}
+	mem, err := m.GetUserMemory(userID)
+	if err != nil {
+		return err
+	}
+	personality := mapMap(mem, "personality")
+	if personality == nil {
+		personality = map[string]interface{}{}
+		mem["personality"] = personality
+	}
+	personality["mbti"] = mbti
+	return m.SaveUserMemory(userID, mem)
+}
+
+// GetMBTI 读取用户 MBTI。
+func (m *UserMemoryManager) GetMBTI(userID string) (string, error) {
+	mem, err := m.GetUserMemory(userID)
+	if err != nil {
+		return "", err
+	}
+	return m.MBTIFromMemory(mem), nil
+}
+
+// MBTIFromMemory 从记忆对象提取 MBTI。
+func (m *UserMemoryManager) MBTIFromMemory(mem map[string]interface{}) string {
+	personality := mapMap(mem, "personality")
+	mbti := strings.ToUpper(strings.TrimSpace(mapStr(personality, "mbti")))
+	return mbti
+}
+
+// MBTIStyleHint 返回 MBTI 对应的话术风格提示词。
+func MBTIStyleHint(mbti string) string {
+	switch strings.ToUpper(strings.TrimSpace(mbti)) {
+	case "INTJ", "INTP", "ENTJ", "ENTP":
+		return "用户偏理性结构化。回复时先结论再逻辑，减少情绪化措辞，多给框架与取舍。"
+	case "INFJ", "INFP", "ENFJ", "ENFP":
+		return "用户偏价值驱动与共情沟通。回复时先认可动机，再给建议，语气温和但不空泛。"
+	case "ISTJ", "ISFJ", "ESTJ", "ESFJ":
+		return "用户偏务实执行。回复时强调步骤、边界和可落地动作，避免抽象空谈。"
+	case "ISTP", "ISFP", "ESTP", "ESFP":
+		return "用户偏体验与行动导向。回复时保持简洁直接，给可立即尝试的动作与反馈点。"
+	default:
+		return ""
+	}
+}
+
 // FormatMemoryForAI 将用户档案格式化为 AI 可读文本（含时间感知）。
 func (m *UserMemoryManager) FormatMemoryForAI(memory map[string]interface{}) string {
 	if memory == nil || mapInt(memory, "conversation_count") == 0 {
@@ -153,6 +204,10 @@ func (m *UserMemoryManager) FormatMemoryForAI(memory map[string]interface{}) str
 		parts = append(parts, fmt.Sprintf("价值观: %s", strings.Join(values, ", ")))
 	}
 	if len(traits) > 0 || len(values) > 0 {
+		parts = append(parts, "")
+	}
+	if mbti := strings.ToUpper(strings.TrimSpace(mapStr(personality, "mbti"))); mbti != "" {
+		parts = append(parts, fmt.Sprintf("MBTI: %s", mbti))
 		parts = append(parts, "")
 	}
 

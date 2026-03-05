@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 新增 MBTI 能力：支持 `/mbti` 查看/设置、自然语言识别 MBTI 问答，并按 MBTI 注入话术风格 | `internal/handlers/mbti.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `internal/services/memory/user_memory.go`, `internal/services/runtime.go`, `SOUL.md`, `prompts/elena_character.txt`
 - 2026-03-05 | `uncommitted` | 命令改造为无空格形式：新增 `/duel`、`/roast` 及一组独立互动命令，并同步 SOUL/技能/提示词映射 | `internal/app/bootstrap.go`, `internal/handlers/tarot.go`, `internal/handlers/fun.go`, `internal/handlers/command.go`, `SOUL.md`, `skills/history-mirror/SKILL.md`, `prompts/history_mirror_v2_template.md`
 - 2026-03-05 | `uncommitted` | 新增可复用摄影分析技能 `photo-analysis`，用于“拍照-分析技巧-给建议”场景 | `skills/photo-analysis/SKILL.md`
 - 2026-03-04 | `uncommitted` | 统一润色 SOUL 与提示词文案：对齐命令契约、V2 必填项和风格约束 | `SOUL.md`, `prompts/elena_character.txt`, `prompts/history_mirror_v2_template.md`

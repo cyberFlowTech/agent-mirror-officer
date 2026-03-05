@@ -83,6 +83,9 @@ func handleImageIntent(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 		drawFromPrompt(bot, u, clarifiedPrompt)
 		return
 	}
+	if handleMBTIInline(bot, u, input) {
+		return
+	}
 
 	intent := "chat"
 	query := strings.TrimSpace(input)
