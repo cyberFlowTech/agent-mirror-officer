@@ -120,8 +120,18 @@ func handleImageIntent(bot *agentsdk.AgentAPI, u agentsdk.Update, input string) 
 		HelpCommand(bot, u)
 	case "intro":
 		IntroCommand(bot, u)
+	case "photo":
+		handlePhotoAnalysis(bot, u, strings.TrimSpace(query), false)
+	case "photoplan":
+		handlePhotoPlan(bot, u, strings.TrimSpace(query))
+	case "photoparams":
+		handlePhotoParams(bot, u, strings.TrimSpace(query))
 	case "mirror":
 		handleMirrorAnalysis(bot, u, strings.TrimSpace(query), "advisor")
+	case "duel":
+		handleMirrorAnalysis(bot, u, strings.TrimSpace(query), "duel")
+	case "roast":
+		handleMirrorAnalysis(bot, u, strings.TrimSpace(query), "auditor")
 	case "chat":
 		handleChat(bot, u, query)
 	default:

@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-05 | `uncommitted` | 多 skill 路由规范落地：意图路由升级为 `history-mirror + photo-analysis + chat`，加入优先级冲突规则（`photoplan > photoparams > photo > roast > duel > mirror`）并接入 chat 分发 | `internal/services/intent/router.go`, `internal/handlers/chat.go`, `internal/services/intent/router_test.go`
 - 2026-03-05 | `uncommitted` | 扩展摄影能力命令：新增 `/photoplan`（拍摄计划）与 `/photoparams`（参数建议），并同步菜单、帮助文案与 SOUL 命令契约 | `internal/handlers/photo.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`, `SOUL.md`
 - 2026-03-05 | `uncommitted` | 落地摄影入口：新增 `/photo` 命令与图片消息 caption 分析链路，并接入命令菜单与帮助文案 | `internal/handlers/photo.go`, `internal/handlers/chat.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`
 - 2026-03-05 | `uncommitted` | 新增第二个 agent 骨架 `photo-mirror-officer`：独立 SOUL + skills，并支持通过环境变量切换 profile 加载 | `internal/app/bootstrap.go`, `cmd/photo-mirror-officer/main.go`, `agents/photo-mirror-officer/SOUL.md`, `agents/photo-mirror-officer/skills/photo-analysis/SKILL.md`, `agents/photo-mirror-officer/skills/history-mirror/SKILL.md`
