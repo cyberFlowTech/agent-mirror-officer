@@ -12,6 +12,7 @@
 
 ## 技能与提示词更新
 
+- 2026-03-10 | `uncommitted` | 添加 OpenClaw 集成骨架：integrations 层（authen/openclaw client 接口）、services/openclaw 层（session_bridge、signer、group/dynamic/automation manager）、handler 占位入口，以及接入方案文档 | `internal/integrations/authen/client.go`, `internal/integrations/openclaw/client.go`, `internal/services/openclaw/session_bridge.go`, `internal/services/openclaw/signer.go`, `internal/services/openclaw/group_manager.go`, `internal/services/openclaw/dynamic_manager.go`, `internal/services/openclaw/automation_manager.go`, `internal/handlers/openclaw.go`, `docs/openclaw-integration-plan.md`
 - 2026-03-05 | `f7d4721` | SDK IsCommand/Command 支持 CaptionEntities，修复图片+caption命令不识别 | `zapry-agents-sdk-go/channel/zapry/types.go`
 - 2026-03-05 | `f7d4721` | SDK Router 新增文本回退命令匹配（step 1b），兼容 Zapry 平台不发 entities 的场景 | `zapry-agents-sdk-go/channel/zapry/router.go`
 - 2026-03-05 | `f7d4721` | 新增 `/photo_url` 命令，通过图片链接分析照片，绕开群聊媒体投递限制 | `internal/handlers/photo.go`, `internal/app/bootstrap.go`, `internal/handlers/command.go`
